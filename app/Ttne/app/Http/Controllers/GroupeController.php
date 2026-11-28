@@ -673,6 +673,7 @@ class GroupeController extends Controller
          */
 
 
+
         public function indexCommunaute()
         {
             $user = Auth::user();
@@ -681,11 +682,25 @@ class GroupeController extends Controller
                 abort(403, 'Accès non autorisé.');
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | PROFIL CONNECTÉ
+            |--------------------------------------------------------------------------
+            */
+
             $profilConnecte = $user->profil;
 
             if (!$profilConnecte) {
                 abort(403, 'Aucun profil associé à cet utilisateur.');
             }
+
+            if (
+                !$profilConnecte->is_active ||
+                $profilConnecte->supprimer
+            ) {
+                abort(403, 'Votre profil est désactivé.');
+            }
+
 
             /*
             |--------------------------------------------------------------------------
@@ -704,15 +719,18 @@ class GroupeController extends Controller
             // Bibliothèque des icônes disponibles
             $data['groupIcons'] = $this->obtenirIconesGroupe();
 
+
             /*
             |--------------------------------------------------------------------------
-            | PÉRIODICITÉS
+            | PÉRIODICITÉS ACTIVES
             |--------------------------------------------------------------------------
             */
 
-            $data['periodicites'] = Periodicite::where('active', false)
+            $data['periodicites'] = Periodicite::where('active', 1)
+                ->where('supprimer', 0)
                 ->orderBy('id')
                 ->get();
+
 
             /*
             |--------------------------------------------------------------------------
@@ -721,28 +739,43 @@ class GroupeController extends Controller
             */
 
             $data['userCreateur'] = User::where('supprimer', 0)
+
                 ->whereHas('profil', function ($query) {
-                    $query->where('code', '!=', 'SIMPLE-UTILISATEUR');
+
+                    $query->where('code', '!=', 'SIMPLE-UTILISATEUR')
+                        ->where('is_active', 1)
+                        ->where('supprimer', 0);
+
                 })
+
+                ->with('profil')
                 ->orderBy('name')
                 ->get();
 
+
             /*
             |--------------------------------------------------------------------------
-            | UTILISATEURS POUVANT ÊTRE INVITÉS DANS UNE TONTINE
+            | PROFILS AUTORISÉS À ÊTRE INVITÉS
             |--------------------------------------------------------------------------
             */
 
             $profilsInvitables = match ($profilConnecte->code) {
 
-                // Un membre de la communauté ne peut inviter
-                // que d'autres membres de la communauté.
+                /*
+                * Un membre de la communauté peut inviter
+                * uniquement d'autres membres de la communauté.
+                */
+
                 'MEMBRE-COMMUNAUTE' => [
                     'MEMBRE-COMMUNAUTE',
                 ],
 
-                // Les profils intermédiaires et administratifs
-                // peuvent inviter tous les profils sauf les développeurs.
+
+                /*
+                * Les profils administratifs peuvent inviter
+                * tous les profils sauf les développeurs.
+                */
+
                 'OPERATEUR',
                 'JURISTE',
                 'RH',
@@ -758,8 +791,12 @@ class GroupeController extends Controller
                     'DIRECTEUR-GENERAL',
                 ],
 
-                // Le développeur peut inviter tout le monde
-                // sauf le super développeur.
+
+                /*
+                * Le développeur peut inviter tout le monde
+                * sauf le super développeur.
+                */
+
                 'DEVELOPPEUR' => [
                     'MEMBRE-COMMUNAUTE',
                     'OPERATEUR',
@@ -771,7 +808,12 @@ class GroupeController extends Controller
                     'DEVELOPPEUR',
                 ],
 
-                // Le super développeur peut inviter tout le monde.
+
+                /*
+                * Le super développeur peut inviter tous les profils.
+                * Son propre compte est exclu plus bas.
+                */
+
                 'SUPER-DEVELOPPEUR' => [
                     'MEMBRE-COMMUNAUTE',
                     'OPERATEUR',
@@ -787,14 +829,22 @@ class GroupeController extends Controller
                 default => [],
             };
 
-            $data['usersInvitables'] = User::where('supprimer', 0)
-                ->where('id', '!=', $user->id)
-                ->whereHas('profil', function ($query) use ($profilsInvitables) {
-                    $query->whereIn('code', $profilsInvitables);
-                })
-                ->with('profil')
-                ->orderBy('name')
-                ->get();
+
+            /*
+            |--------------------------------------------------------------------------
+            | UTILISATEURS INVITABLES
+            |--------------------------------------------------------------------------
+            */
+
+           $data['membresInvitables'] = User::where('supprimer', 0)
+    ->where('id', '!=', $user->id)
+    ->whereHas('profil', function ($query) use ($profilsInvitables) {
+        $query->whereIn('code', $profilsInvitables);
+    })
+    ->with('profil')
+    ->orderBy('name')
+    ->get();
+
 
             /*
             |--------------------------------------------------------------------------
@@ -806,8 +856,11 @@ class GroupeController extends Controller
                 'type_parametre_id',
                 4
             )
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
                 ->orderBy('id')
                 ->get();
+
 
             /*
             |--------------------------------------------------------------------------
@@ -819,8 +872,11 @@ class GroupeController extends Controller
                 'type_parametre_id',
                 5
             )
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
                 ->orderBy('id')
                 ->get();
+
 
             /*
             |--------------------------------------------------------------------------
@@ -832,8 +888,11 @@ class GroupeController extends Controller
                 'type_parametre_id',
                 6
             )
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
                 ->orderBy('id')
                 ->get();
+
 
             /*
             |--------------------------------------------------------------------------
@@ -845,8 +904,11 @@ class GroupeController extends Controller
                 'type_parametre_id',
                 7
             )
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
                 ->orderBy('id')
                 ->get();
+
 
             /*
             |--------------------------------------------------------------------------
@@ -862,57 +924,175 @@ class GroupeController extends Controller
 
 
 
-        /**
-         * |--------------------------------------------------------------------------
-         * | CREATION UTILISATEUR
-         * |--------------------------------------------------------------------------
-         */
+
         public function storeUtilisateur(Request $request)
         {
             $data = $request->validate([
 
-                'nom' =>
-                    'required|string|max:255',
+                /*
+                |--------------------------------------------------------------------------
+                | INFORMATIONS DU GROUPE
+                |--------------------------------------------------------------------------
+                */
 
-                'description' =>
-                    'nullable|string',
+                'nom' => [
+                    'required',
+                    'string',
+                    'max:255',
+                ],
 
-                // IDENTITÉ VISUELLE
-                'icone' =>
-                    'nullable|string|max:100',
+                'description' => [
+                    'nullable',
+                    'string',
+                ],
 
-                'montant_cotisation' =>
-                    'required|numeric|min:0',
+                'icone' => [
+                    'nullable',
+                    'string',
+                    'max:100',
+                ],
 
-                'penalite_pourcentage' =>
-                    'nullable|numeric|min:0',
+                'montant_cotisation' => [
+                    'required',
+                    'numeric',
+                    'min:0',
+                ],
 
-                'fonds_assurance_pourcentage' =>
-                    'nullable|numeric|min:0',
+                'penalite_pourcentage' => [
+                    'nullable',
+                    'numeric',
+                    'min:0',
+                ],
 
-                'delai_grace_heures' =>
-                    'nullable|integer|min:0',
+                'fonds_assurance_pourcentage' => [
+                    'nullable',
+                    'numeric',
+                    'min:0',
+                ],
 
-                'nombre_participants_max' =>
-                    'required|integer|min:1',
+                'delai_grace_heures' => [
+                    'nullable',
+                    'integer',
+                    'min:0',
+                ],
 
-                'periodicite_id' =>
-                    'required|exists:periodicites,id',
+                'nombre_participants_max' => [
+                    'required',
+                    'integer',
+                    'min:1',
+                ],
 
-                'date_debut' =>
-                    'required|date',
+                /*
+                |--------------------------------------------------------------------------
+                | PÉRIODICITÉ
+                |--------------------------------------------------------------------------
+                */
 
-                'date_fin_estimee' =>
-                    'nullable|date|after_or_equal:date_debut',
+                'periodicite_id' => [
+                    'required',
+                    'integer',
+                    \Illuminate\Validation\Rule::exists('periodicites', 'id')
+                        ->where('active', 1)
+                        ->where('supprimer', 0),
+                ],
 
-                'mode_distribution_id' =>
-                    'required|exists:parametres,id',
+                /*
+                |--------------------------------------------------------------------------
+                | DATES
+                |--------------------------------------------------------------------------
+                */
 
-                'validation_membre_id' =>
-                    'required|exists:parametres,id',
+                'date_debut' => [
+                    'required',
+                    'date',
+                ],
 
-                'visibilite_id' =>
-                    'required|exists:parametres,id',
+                'date_fin_estimee' => [
+                    'nullable',
+                    'date',
+                    'after_or_equal:date_debut',
+                ],
+
+                /*
+                |--------------------------------------------------------------------------
+                | PARAMÈTRES DU GROUPE
+                |--------------------------------------------------------------------------
+                */
+
+                'mode_distribution_id' => [
+                    'required',
+                    'integer',
+                    \Illuminate\Validation\Rule::exists('parametres', 'id')
+                        ->where('type_parametre_id', 4)
+                        ->where('supprimer', 0)
+                        ->where('is_active', 1),
+                ],
+
+                'validation_membre_id' => [
+                    'required',
+                    'integer',
+                    \Illuminate\Validation\Rule::exists('parametres', 'id')
+                        ->where('type_parametre_id', 5)
+                        ->where('supprimer', 0)
+                        ->where('is_active', 1),
+                ],
+
+                'visibilite_id' => [
+                    'required',
+                    'integer',
+                    \Illuminate\Validation\Rule::exists('parametres', 'id')
+                        ->where('type_parametre_id', 6)
+                        ->where('supprimer', 0)
+                        ->where('is_active', 1),
+                ],
+
+                /*
+                |--------------------------------------------------------------------------
+                | PARTICIPANTS POSSÉDANT DÉJÀ UN COMPTE
+                |--------------------------------------------------------------------------
+                */
+
+                'membres_invites' => [
+                    'nullable',
+                    'array',
+                ],
+
+                'membres_invites.*' => [
+                    'required',
+                    'integer',
+                    'distinct',
+                    'exists:users,id',
+                ],
+
+                /*
+                |--------------------------------------------------------------------------
+                | INVITATIONS EXTERNES
+                |--------------------------------------------------------------------------
+                */
+
+                'telephones_invitation' => [
+                    'nullable',
+                    'array',
+                ],
+
+                'telephones_invitation.*' => [
+                    'required',
+                    'string',
+                    'regex:/^\+[1-9]\d{7,14}$/',
+                    'distinct',
+                ],
+
+                /*
+                |--------------------------------------------------------------------------
+                | CANAL D'INVITATION
+                |--------------------------------------------------------------------------
+                */
+
+                'canal_invitation' => [
+                    'required',
+                    'in:AUTOMATIQUE,SMS,WHATSAPP',
+                ],
+
             ]);
 
             try {
@@ -920,11 +1100,11 @@ class GroupeController extends Controller
                 GroupeUtilisateurService::store($data);
 
                 toast(
-                    'Groupe créé avec succès',
+                    'Groupe créé avec succès.',
                     'success'
                 );
 
-            } catch (Exception $e) {
+            } catch (\Throwable $e) {
 
                 toast(
                     $e->getMessage(),
@@ -934,6 +1114,8 @@ class GroupeController extends Controller
 
             return back();
         }
+
+
         /**
          * |--------------------------------------------------------------------------
          * | MODIFICATION UTILISATEUR

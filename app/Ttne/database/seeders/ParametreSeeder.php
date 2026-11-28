@@ -39,7 +39,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 3,
                 'code' => 'S-U-ACCEPTE',
@@ -49,7 +48,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 4,
                 'code' => 'S-U-REFUSE',
@@ -72,7 +70,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 6,
                 'code' => 'T-PASSEPORT',
@@ -82,7 +79,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 7,
                 'code' => 'T-PERMIS',
@@ -92,7 +88,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 8,
                 'code' => 'T-CARTE-SEJOUR',
@@ -102,7 +97,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 9,
                 'code' => 'T-CARTE-CONSULAIRE',
@@ -112,7 +106,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 10,
                 'code' => 'T-CARTE-ETUDIANT',
@@ -122,7 +115,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 11,
                 'code' => 'T-CARTE-REFUGIE',
@@ -145,7 +137,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 13,
                 'code' => 'M-D-TIRAGE',
@@ -155,7 +146,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 14,
                 'code' => 'M-D-DECISION',
@@ -178,7 +168,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 16,
                 'code' => 'V-M-CREATEUR',
@@ -201,7 +190,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 18,
                 'code' => 'V-G-PRIVE',
@@ -211,7 +199,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 19,
                 'code' => 'V-G-SECRET',
@@ -234,7 +221,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 21,
                 'code' => 'S-G-ACTIF',
@@ -244,7 +230,6 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 22,
                 'code' => 'S-G-SUSPENDU',
@@ -254,13 +239,110 @@ class ParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-
             [
                 'id' => 23,
                 'code' => 'S-G-TERMINE',
                 'libelle' => 'Terminé',
                 'description' => 'Le cycle du groupe est arrivé à son terme',
                 'type_parametre_id' => 7,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+
+            // ==========================================================
+            // STATUT DES INVITATIONS DE GROUPE
+            // ==========================================================
+            [
+                'id' => 24,
+                'code' => 'S-GI-ATTENTE',
+                'libelle' => 'En attente',
+                'description' => 'Invitation envoyée, en attente de la réponse de la personne invitée',
+                'type_parametre_id' => 8,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 25,
+                'code' => 'S-GI-ACCEPTE',
+                'libelle' => 'Acceptée',
+                'description' => 'La personne invitée a accepté de rejoindre le groupe',
+                'type_parametre_id' => 8,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 26,
+                'code' => 'S-GI-REFUSE',
+                'libelle' => 'Refusée',
+                'description' => 'La personne invitée a refusé de rejoindre le groupe',
+                'type_parametre_id' => 8,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 27,
+                'code' => 'S-GI-EXPIRE',
+                'libelle' => 'Expirée',
+                'description' => 'Le délai de réponse à l’invitation est dépassé',
+                'type_parametre_id' => 8,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 28,
+                'code' => 'S-GI-ANNULE',
+                'libelle' => 'Annulée',
+                'description' => 'L’invitation a été annulée par son émetteur',
+                'type_parametre_id' => 8,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+
+            // ==========================================================
+            // STATUT DES PARTICIPATIONS AU GROUPE
+            // ==========================================================
+            [
+                'id' => 29,
+                'code' => 'S-GM-ATTENTE',
+                'libelle' => 'Adhésion en attente',
+                'description' => 'La personne a accepté l’invitation mais attend la validation du créateur',
+                'type_parametre_id' => 9,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 30,
+                'code' => 'S-GM-ACTIF',
+                'libelle' => 'Membre actif',
+                'description' => 'La personne est officiellement membre du groupe',
+                'type_parametre_id' => 9,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 31,
+                'code' => 'S-GM-REFUSE',
+                'libelle' => 'Adhésion refusée',
+                'description' => 'La demande d’adhésion a été refusée par le créateur',
+                'type_parametre_id' => 9,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 32,
+                'code' => 'S-GM-EXCLU',
+                'libelle' => 'Exclu',
+                'description' => 'Le membre a été exclu du groupe',
+                'type_parametre_id' => 9,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 33,
+                'code' => 'S-GM-DEMISSION',
+                'libelle' => 'Démission',
+                'description' => 'Le membre a quitté volontairement le groupe',
+                'type_parametre_id' => 9,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],

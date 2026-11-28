@@ -2,11 +2,23 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class GroupeMembre extends Model
 {
+    use HasFactory;
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | TABLE
+    |--------------------------------------------------------------------------
+    */
+
     protected $table = 'groupe_membres';
+
 
     /*
     |--------------------------------------------------------------------------
@@ -27,6 +39,7 @@ class GroupeMembre extends Model
         'supprimer',
     ];
 
+
     /*
     |--------------------------------------------------------------------------
     | CONVERSIONS DES ATTRIBUTS
@@ -46,58 +59,102 @@ class GroupeMembre extends Model
         'supprimer' => 'boolean',
     ];
 
+
     /*
     |--------------------------------------------------------------------------
     | RELATION AVEC GROUPE
     |--------------------------------------------------------------------------
+    |
+    | Chaque participation appartient à un groupe.
+    |
     */
 
-    public function groupe()
+    public function groupe(): BelongsTo
     {
-        return $this->belongsTo(Groupe::class, 'groupe_id');
+        return $this->belongsTo(
+            Groupe::class,
+            'groupe_id'
+        );
     }
+
 
     /*
     |--------------------------------------------------------------------------
     | RELATION AVEC UTILISATEUR
     |--------------------------------------------------------------------------
+    |
+    | Utilisateur concerné par la participation.
+    |
     */
 
-    public function utilisateur()
+    public function utilisateur(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'utilisateur_id');
+        return $this->belongsTo(
+            User::class,
+            'utilisateur_id'
+        );
     }
+
 
     /*
     |--------------------------------------------------------------------------
-    | RELATION AVEC ROLE GROUPE
+    | RELATION AVEC RÔLE GROUPE
     |--------------------------------------------------------------------------
+    |
+    | Exemple :
+    | - Créateur
+    | - Simple membre
+    | - Trésorier
+    | - Secrétaire
+    |
     */
 
-    public function roleGroupe()
+    public function roleGroupe(): BelongsTo
     {
-        return $this->belongsTo(RoleGroupe::class, 'role_groupe_id');
+        return $this->belongsTo(
+            RoleGroupe::class,
+            'role_groupe_id'
+        );
     }
+
 
     /*
     |--------------------------------------------------------------------------
-    | RELATION AVEC PARAMETRE (STATUT)
+    | RELATION AVEC PARAMÈTRE (STATUT)
     |--------------------------------------------------------------------------
+    |
+    | Statut de la participation :
+    | - En attente
+    | - Actif
+    | - Refusé
+    | - Exclu
+    | - Démission
+    |
     */
 
-    public function statut()
+    public function statut(): BelongsTo
     {
-        return $this->belongsTo(Parametre::class, 'statut_id');
+        return $this->belongsTo(
+            Parametre::class,
+            'statut_id'
+        );
     }
+
 
     /*
     |--------------------------------------------------------------------------
     | RELATION AVEC LE VALIDATEUR
     |--------------------------------------------------------------------------
+    |
+    | Utilisateur ayant validé l'adhésion.
+    |
     */
 
-    public function validateur()
+    public function validateur(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'valider_par');
+        return $this->belongsTo(
+            User::class,
+            'valider_par'
+        );
     }
 }

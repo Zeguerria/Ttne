@@ -5,11 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Groupe extends Model
 {
     /** @use HasFactory<\Database\Factories\GroupeFactory> */
     use HasFactory;
+
+
     /*
     |--------------------------------------------------------------------------
     | TABLE
@@ -165,6 +168,7 @@ class Groupe extends Model
     | Exemple :
     | - Public
     | - Privé
+    | - Secret
     |
     */
 
@@ -197,9 +201,42 @@ class Groupe extends Model
             'statut_id'
         );
     }
-    // MEMBRES DU GROUPE
-public function membres()
-{
-    return $this->hasMany(GroupeMembre::class, 'groupe_id');
-}
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | MEMBRES DU GROUPE
+    |--------------------------------------------------------------------------
+    |
+    | Récupère les participations liées au groupe.
+    | Un membre peut être en attente, actif, refusé, etc.
+    |
+    */
+
+    public function membres(): HasMany
+    {
+        return $this->hasMany(
+            GroupeMembre::class,
+            'groupe_id'
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | INVITATIONS DU GROUPE
+    |--------------------------------------------------------------------------
+    |
+    | Récupère toutes les invitations envoyées pour ce groupe.
+    | Une invitation n'est pas encore une adhésion.
+    |
+    */
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(
+            GroupeInvitation::class,
+            'groupe_id'
+        );
+    }
 }

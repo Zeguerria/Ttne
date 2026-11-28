@@ -23,12 +23,14 @@ class User extends Authenticatable
     use Notifiable;
     use TwoFactorAuthenticatable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
-     protected $fillable = [
+
+    /*
+    |--------------------------------------------------------------------------
+    | FILLABLE
+    |--------------------------------------------------------------------------
+    */
+
+    protected $fillable = [
         'name',
         'prenom',
         'slug',
@@ -47,11 +49,13 @@ class User extends Authenticatable
         'current_team_id',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
+
+    /*
+    |--------------------------------------------------------------------------
+    | HIDDEN
+    |--------------------------------------------------------------------------
+    */
+
     protected $hidden = [
         'password',
         'remember_token',
@@ -59,20 +63,24 @@ class User extends Authenticatable
         'two_factor_secret',
     ];
 
-    /**
-     * The accessors to append to the model's array form.
-     *
-     * @var array<int, string>
-     */
+
+    /*
+    |--------------------------------------------------------------------------
+    | APPENDS
+    |--------------------------------------------------------------------------
+    */
+
     protected $appends = [
         'profile_photo_url',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+
+    /*
+    |--------------------------------------------------------------------------
+    | CASTS
+    |--------------------------------------------------------------------------
+    */
+
     protected function casts(): array
     {
         return [
@@ -81,16 +89,13 @@ class User extends Authenticatable
         ];
     }
 
-     /*
+
+    /*
     |--------------------------------------------------------------------------
-    | Accessors
+    | ACCESSORS
     |--------------------------------------------------------------------------
     */
 
-    // public function getNameAttribute()
-    // {
-    //     return "{$this->prenom} {$this->name}";
-    // }
     public function getNomCompletAttribute()
     {
         return "{$this->prenom} {$this->name}";
@@ -99,7 +104,7 @@ class User extends Authenticatable
 
     /*
     |--------------------------------------------------------------------------
-    | Relations
+    | RELATIONS : PROFIL ET COMPTE
     |--------------------------------------------------------------------------
     */
 
@@ -109,7 +114,7 @@ class User extends Authenticatable
     }
 
 
-   public function statutCompte()
+    public function statutCompte()
     {
         return $this->belongsTo(
             Parametre::class,
@@ -117,15 +122,27 @@ class User extends Authenticatable
         );
     }
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | PIÈCES
+    |--------------------------------------------------------------------------
+    */
+
     public function pieces()
     {
         return $this->hasMany(Piece::class);
     }
+
+
     /*
-|--------------------------------------------------------------------------
-| GROUPES CRÉÉS
-|--------------------------------------------------------------------------
-*/
+    |--------------------------------------------------------------------------
+    | GROUPES CRÉÉS
+    |--------------------------------------------------------------------------
+    |
+    | Groupes dont l'utilisateur est le créateur.
+    |
+    */
 
     public function groupesCrees(): HasMany
     {
@@ -134,15 +151,78 @@ class User extends Authenticatable
             'createur_id'
         );
     }
-    // GROUPES AUXQUELS L'UTILISATEUR APPARTIENT
-public function groupesMembres()
-{
-    return $this->hasMany(GroupeMembre::class, 'utilisateur_id');
-}
 
-// MEMBRES VALIDÉS PAR L'UTILISATEUR
-public function membresValides()
-{
-    return $this->hasMany(GroupeMembre::class, 'valider_par');
-}
+
+    /*
+    |--------------------------------------------------------------------------
+    | GROUPES AUXQUELS L'UTILISATEUR APPARTIENT
+    |--------------------------------------------------------------------------
+    |
+    | Participations de l'utilisateur aux différents groupes.
+    |
+    */
+
+    public function groupesMembres(): HasMany
+    {
+        return $this->hasMany(
+            GroupeMembre::class,
+            'utilisateur_id'
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | MEMBRES VALIDÉS PAR L'UTILISATEUR
+    |--------------------------------------------------------------------------
+    |
+    | Participations dont l'utilisateur est le validateur.
+    |
+    */
+
+    public function membresValides(): HasMany
+    {
+        return $this->hasMany(
+            GroupeMembre::class,
+            'valider_par'
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | INVITATIONS REÇUES
+    |--------------------------------------------------------------------------
+    |
+    | Invitations adressées à cet utilisateur.
+    | Les invitations par téléphone sans compte ne sont pas
+    | directement rattachées à un utilisateur.
+    |
+    */
+
+    public function invitationsRecues(): HasMany
+    {
+        return $this->hasMany(
+            GroupeInvitation::class,
+            'utilisateur_id'
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | INVITATIONS ENVOYÉES
+    |--------------------------------------------------------------------------
+    |
+    | Invitations envoyées par cet utilisateur.
+    |
+    */
+
+    public function invitationsEnvoyees(): HasMany
+    {
+        return $this->hasMany(
+            GroupeInvitation::class,
+            'invite_par'
+        );
+    }
 }

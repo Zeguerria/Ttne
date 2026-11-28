@@ -13,6 +13,7 @@ class TypeParametreSeeder extends Seeder
     public function run(): void
     {
         DB::table('type_parametres')->insert([
+
             // ==========================================================
             // AUCUN
             // ==========================================================
@@ -96,6 +97,31 @@ class TypeParametreSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
+
+            // ==========================================================
+            // STATUT INVITATION GROUPE
+            // ==========================================================
+            [
+                'id' => 8,
+                'code' => 'STATUT-INVITATION-GROUPE',
+                'libelle' => 'Statut invitation groupe',
+                'description' => 'Les différents états des invitations envoyées aux utilisateurs pour rejoindre un groupe',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+
+            // ==========================================================
+            // STATUT PARTICIPATION GROUPE
+            // ==========================================================
+            [
+                'id' => 9,
+                'code' => 'STATUT-PARTICIPATION-GROUPE',
+                'libelle' => 'Statut participation groupe',
+                'description' => 'Les différents états de participation et d’adhésion des membres à un groupe',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+
         ]);
     }
 }

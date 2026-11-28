@@ -3,20 +3,23 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Parametre extends Model
 {
     /** @use HasFactory<\Database\Factories\ParametreFactory> */
     use HasFactory;
-     /*
+
+
+    /*
     |--------------------------------------------------------------------------
     | ATTRIBUT PRINCIPAL D'AFFICHAGE
     |--------------------------------------------------------------------------
     */
 
     protected $nomAttribut = 'libelle';
+
 
     /*
     |--------------------------------------------------------------------------
@@ -32,8 +35,10 @@ class Parametre extends Model
         'description',
         'supprimer',
         'created_at',
-        'updated_at'
+        'updated_at',
     ];
+
+
     /*
     |--------------------------------------------------------------------------
     | NOM D'AFFICHAGE UNIVERSEL
@@ -45,28 +50,68 @@ class Parametre extends Model
         return $this->{$this->nomAttribut}
             ?? class_basename($this) . ' #' . $this->id;
     }
-    /**
-     * Relation avec TypeParametre
-     * Chaque paramètre appartient à un type de paramètre
-     */
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | RELATION AVEC TYPE PARAMÈTRE
+    |--------------------------------------------------------------------------
+    */
+
     public function typeParametre()
     {
-        return $this->belongsTo(TypeParametre::class, 'type_parametre_id');
+        return $this->belongsTo(
+            TypeParametre::class,
+            'type_parametre_id'
+        );
     }
 
-    public function piecesType()
+
+    /*
+    |--------------------------------------------------------------------------
+    | PIÈCES — TYPE
+    |--------------------------------------------------------------------------
+    */
+
+    public function piecesType(): HasMany
     {
-        return $this->hasMany(Piece::class, 'type_piece_id');
+        return $this->hasMany(
+            Piece::class,
+            'type_piece_id'
+        );
     }
 
-    public function piecesStatut()
+
+    /*
+    |--------------------------------------------------------------------------
+    | PIÈCES — STATUT
+    |--------------------------------------------------------------------------
+    */
+
+    public function piecesStatut(): HasMany
     {
-        return $this->hasMany(Piece::class, 'statut_piece_id');
+        return $this->hasMany(
+            Piece::class,
+            'statut_piece_id'
+        );
     }
-    public function utilisateursStatut()
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | UTILISATEURS — STATUT DU COMPTE
+    |--------------------------------------------------------------------------
+    */
+
+    public function utilisateursStatut(): HasMany
     {
-        return $this->hasMany(User::class, 'statut_compte_id');
+        return $this->hasMany(
+            User::class,
+            'statut_compte_id'
+        );
     }
+
+
     /*
     |--------------------------------------------------------------------------
     | GROUPES — MODE DE DISTRIBUTION
@@ -125,10 +170,46 @@ class Parametre extends Model
             'statut_id'
         );
     }
-    // MEMBRES AYANT CE STATUT
-public function membres()
-{
-    return $this->hasMany(GroupeMembre::class, 'statut_id');
-}
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | PARTICIPATIONS — STATUT
+    |--------------------------------------------------------------------------
+    |
+    | Type de paramètre :
+    | STATUT-PARTICIPATION-GROUPE (type 9).
+    |
+    | Attente, actif, refusé, exclu ou démission.
+    |
+    */
+
+    public function membres(): HasMany
+    {
+        return $this->hasMany(
+            GroupeMembre::class,
+            'statut_id'
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | INVITATIONS — STATUT
+    |--------------------------------------------------------------------------
+    |
+    | Type de paramètre :
+    | STATUT-INVITATION-GROUPE (type 8).
+    |
+    | Attente, acceptée, refusée, expirée ou annulée.
+    |
+    */
+
+    public function groupeInvitations(): HasMany
+    {
+        return $this->hasMany(
+            GroupeInvitation::class,
+            'statut_id'
+        );
+    }
 }
