@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
         $this->call(ParametreSeeder::class);
         $this->call(ProfilSeeder::class);
         $this->call(PeriodiciteSeeder::class);
+        $this->call(RoleGroupeSeeder::class);
 
         // User::factory()->create([
         //     'name' => 'Test User',

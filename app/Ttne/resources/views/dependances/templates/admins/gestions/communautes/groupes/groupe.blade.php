@@ -3,6 +3,7 @@
     COMMUNAUTE
 @endsection
 @section('header')
+@include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.jsstep5')
 
 {{--  --}}
 @endsection
