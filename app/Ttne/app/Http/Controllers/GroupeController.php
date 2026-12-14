@@ -9,6 +9,8 @@ use App\Models\Periodicite;
 use App\Models\User;
 use App\Services\Core\GroupeService;
 use App\Services\Core\GroupeUtilisateurService;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
 
 use Exception;
@@ -717,9 +719,9 @@ class GroupeController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            $data['periodicites'] = Periodicite::where('active', 1)
+            $data['periodicites'] = Periodicite::where('active', true)
                 ->where('supprimer', 0)
-                ->orderBy('id')
+                ->orderBy('nom')
                 ->get();
 
             /*
@@ -940,202 +942,262 @@ class GroupeController extends Controller
         }
 
 
-        public function storeUtilisateur(Request $request)
-        {
-            $data = $request->validate([
 
-                /*
-                |--------------------------------------------------------------------------
-                | INFORMATIONS DU GROUPE
-                |--------------------------------------------------------------------------
-                */
+public function storeUtilisateur(Request $request)
+{
+    try {
 
-                'nom' => [
-                    'required',
-                    'string',
-                    'max:255',
-                ],
+        /*
+        |--------------------------------------------------------------------------
+        | 1. VALIDATION DES DONNÉES
+        |--------------------------------------------------------------------------
+        */
 
-                'description' => [
-                    'nullable',
-                    'string',
-                ],
-
-                'icone' => [
-                    'nullable',
-                    'string',
-                    'max:100',
-                ],
-
-                'montant_cotisation' => [
-                    'required',
-                    'numeric',
-                    'min:0',
-                ],
-
-                'penalite_pourcentage' => [
-                    'nullable',
-                    'numeric',
-                    'min:0',
-                ],
-
-                'fonds_assurance_pourcentage' => [
-                    'nullable',
-                    'numeric',
-                    'min:0',
-                ],
-
-                'delai_grace_heures' => [
-                    'nullable',
-                    'integer',
-                    'min:0',
-                ],
-
-                'nombre_participants_max' => [
-                    'required',
-                    'integer',
-                    'min:1',
-                ],
-
-                /*
-                |--------------------------------------------------------------------------
-                | PÉRIODICITÉ
-                |--------------------------------------------------------------------------
-                */
-
-                'periodicite_id' => [
-                    'required',
-                    'integer',
-                    \Illuminate\Validation\Rule::exists('periodicites', 'id')
-                        ->where('active', 1)
-                        ->where('supprimer', 0),
-                ],
-
-                /*
-                |--------------------------------------------------------------------------
-                | DATES
-                |--------------------------------------------------------------------------
-                */
-
-                'date_debut' => [
-                    'required',
-                    'date',
-                ],
-
-                'date_fin_estimee' => [
-                    'nullable',
-                    'date',
-                    'after_or_equal:date_debut',
-                ],
-
-                /*
-                |--------------------------------------------------------------------------
-                | PARAMÈTRES DU GROUPE
-                |--------------------------------------------------------------------------
-                */
-
-                'mode_distribution_id' => [
-                    'required',
-                    'integer',
-                    \Illuminate\Validation\Rule::exists('parametres', 'id')
-                        ->where('type_parametre_id', 4)
-                        ->where('supprimer', 0)
-                        ->where('is_active', 1),
-                ],
-
-                'validation_membre_id' => [
-                    'required',
-                    'integer',
-                    \Illuminate\Validation\Rule::exists('parametres', 'id')
-                        ->where('type_parametre_id', 5)
-                        ->where('supprimer', 0)
-                        ->where('is_active', 1),
-                ],
-
-                'visibilite_id' => [
-                    'required',
-                    'integer',
-                    \Illuminate\Validation\Rule::exists('parametres', 'id')
-                        ->where('type_parametre_id', 6)
-                        ->where('supprimer', 0)
-                        ->where('is_active', 1),
-                ],
-
-                /*
-                |--------------------------------------------------------------------------
-                | PARTICIPANTS POSSÉDANT DÉJÀ UN COMPTE
-                |--------------------------------------------------------------------------
-                */
-
-                'membres_invites' => [
-                    'nullable',
-                    'array',
-                ],
-
-                'membres_invites.*' => [
-                    'required',
-                    'integer',
-                    'distinct',
-                    \Illuminate\Validation\Rule::exists('users', 'id')
-                        ->where('supprimer', 0),
-                ],
-
-                /*
-                |--------------------------------------------------------------------------
-                | INVITATIONS EXTERNES
-                |--------------------------------------------------------------------------
-                */
-
-                'telephones_invitation' => [
-                    'nullable',
-                    'array',
-                ],
-
-                'telephones_invitation.*' => [
-                    'required',
-                    'string',
-                    'regex:/^\+[1-9]\d{7,14}$/',
-                    'distinct',
-                ],
-
-                /*
-                |--------------------------------------------------------------------------
-                | CANAL D'INVITATION
-                |--------------------------------------------------------------------------
-                */
-
-                'canal_invitation' => [
-                    'required',
-                    'in:AUTOMATIQUE',
-                ],
-
-            ]);
+        $data = $request->validate([
 
             /*
             |--------------------------------------------------------------------------
-            | ENREGISTREMENT DU GROUPE
+            | INFORMATIONS DU GROUPE
             |--------------------------------------------------------------------------
             */
 
-            try {
+            'nom' => [
+                'required',
+                'string',
+                'max:255',
+            ],
 
-                GroupeUtilisateurService::store($data);
+            'description' => [
+                'nullable',
+                'string',
+            ],
 
-                toast(
-                    'Groupe créé avec succès.',
-                    'success'
-                );
+            'icone' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
 
-            } catch (\Throwable $e) {
+            'montant_cotisation' => [
+                'required',
+                'numeric',
+                'min:0',
+            ],
 
-                toast(
-                    $e->getMessage(),
-                    'error'
-                );
-            }
+            'penalite_pourcentage' => [
+                'nullable',
+                'numeric',
+                'min:0',
+            ],
 
-            return back();
-        }
+            'fonds_assurance_pourcentage' => [
+                'nullable',
+                'numeric',
+                'min:0',
+            ],
+
+            'delai_grace_heures' => [
+                'nullable',
+                'integer',
+                'min:0',
+            ],
+
+            'nombre_participants_max' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | PÉRIODICITÉ
+            |--------------------------------------------------------------------------
+            */
+
+            'periodicite_id' => [
+                'required',
+                'integer',
+                \Illuminate\Validation\Rule::exists('periodicites', 'id')
+                    ->where('active', 1)
+                    ->where('supprimer', 0),
+            ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | DATES
+            |--------------------------------------------------------------------------
+            */
+
+            'date_debut' => [
+                'required',
+                'date',
+            ],
+
+            'date_fin_estimee' => [
+                'nullable',
+                'date',
+                'after_or_equal:date_debut',
+            ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | PARAMÈTRES DU GROUPE
+            |--------------------------------------------------------------------------
+            */
+
+            'mode_distribution_id' => [
+                'required',
+                'integer',
+                \Illuminate\Validation\Rule::exists('parametres', 'id')
+                    ->where('type_parametre_id', 4)
+                    ->where('supprimer', 0)
+                    ->where('is_active', 1),
+            ],
+
+            'validation_membre_id' => [
+                'required',
+                'integer',
+                \Illuminate\Validation\Rule::exists('parametres', 'id')
+                    ->where('type_parametre_id', 5)
+                    ->where('supprimer', 0)
+                    ->where('is_active', 1),
+            ],
+
+            'visibilite_id' => [
+                'required',
+                'integer',
+                \Illuminate\Validation\Rule::exists('parametres', 'id')
+                    ->where('type_parametre_id', 6)
+                    ->where('supprimer', 0)
+                    ->where('is_active', 1),
+            ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | PARTICIPANTS POSSÉDANT UN COMPTE
+            |--------------------------------------------------------------------------
+            */
+
+            'membres_invites' => [
+                'nullable',
+                'array',
+            ],
+
+            'membres_invites.*' => [
+                'required',
+                'integer',
+                'distinct',
+                \Illuminate\Validation\Rule::exists('users', 'id')
+                    ->where('supprimer', 0),
+            ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | INVITATIONS EXTERNES
+            |--------------------------------------------------------------------------
+            */
+
+            'telephones_invitation' => [
+                'nullable',
+                'array',
+            ],
+
+            'telephones_invitation.*' => [
+                'required',
+                'string',
+                'regex:/^\+[1-9]\d{7,14}$/',
+                'distinct',
+            ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | CANAL D'INVITATION
+            |--------------------------------------------------------------------------
+            */
+
+            'canal_invitation' => [
+                'required',
+                'in:AUTOMATIQUE',
+            ],
+
+        ]);
+
+        /*
+        |--------------------------------------------------------------------------
+        | 2. CRÉATION DU GROUPE
+        |--------------------------------------------------------------------------
+        */
+
+        $groupe = GroupeUtilisateurService::store($data);
+
+        /*
+        |--------------------------------------------------------------------------
+        | 3. NOTIFICATION DE SUCCÈS
+        |--------------------------------------------------------------------------
+        */
+
+        toast(
+            'Groupe créé avec succès.',
+            'success'
+        );
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 4. ERREURS DE VALIDATION
+    |--------------------------------------------------------------------------
+    */
+
+    catch (\Illuminate\Validation\ValidationException $e) {
+
+        $message = collect($e->errors())->flatten()->first();
+
+        toast(
+            $message ?? 'Veuillez vérifier les informations saisies.',
+            'error'
+        );
+
+        return back()
+            ->withErrors($e->errors())
+            ->withInput();
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 5. AUTRES ERREURS
+    |--------------------------------------------------------------------------
+    */
+
+    catch (\Throwable $e) {
+
+        \Illuminate\Support\Facades\Log::error(
+            'ERREUR CRÉATION GROUPE COMMUNAUTAIRE',
+            [
+                'message' => $e->getMessage(),
+                'exception' => get_class($e),
+                'fichier' => $e->getFile(),
+                'ligne' => $e->getLine(),
+                'user_id' => \Illuminate\Support\Facades\Auth::id(),
+            ]
+        );
+
+        toast(
+            'Une erreur est survenue lors de la création du groupe. Consultez les journaux pour plus de détails.',
+            'error'
+        );
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 6. RETOUR
+    |--------------------------------------------------------------------------
+    */
+
+    return back()->withInput();
+}
 
 
 

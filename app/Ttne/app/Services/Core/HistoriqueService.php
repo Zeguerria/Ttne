@@ -14,8 +14,7 @@ class HistoriqueService
         $record,
         string $action,
         array $ancienneValeur = null,
-        array $nouvelleValeur = null
-    ) {
+        array $nouvelleValeur = null) {
         if (!is_object($record)) {
             return;
         }
@@ -24,44 +23,41 @@ class HistoriqueService
 
         Historique::create([
 
-            // utilisateur
             'user_id' => $user?->id,
 
-            // polymorphique
             'record_type' => get_class($record),
             'record_id' => $record->id ?? null,
 
-            // affichage
             'record_name' => self::getRecordName($record),
+
             'action' => $action,
 
-            // données
             'ancienne_valeur' => $ancienneValeur,
             'nouvelle_valeur' => $nouvelleValeur,
 
-            // snapshot complet du record
-            'record_snapshot' => $record?->toArray(),
-
-            // sécurité
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
+
+            'statut' => false,
+            'supprimer' => false,
+
         ]);
     }
 
-    /**
-     * NOM DU RECORD (fallback intelligent)
-     */
-    private static function getRecordName($record): string
-    {
-        if (method_exists($record, 'getNom')) {
-            return $record->getNom();
-        }
+        /**
+         * NOM DU RECORD (fallback intelligent)
+         */
+        private static function getRecordName($record): string
+        {
+            if (method_exists($record, 'getNom')) {
+                return $record->getNom();
+            }
 
-        return $record->libelle
-            ?? $record->nom
-            ?? $record->title
-            ?? $record->name
-            ?? 'N/A';
+            return $record->libelle
+                ?? $record->nom
+                ?? $record->title
+                ?? $record->name
+                ?? 'N/A';
     }
 
     // =========================================================

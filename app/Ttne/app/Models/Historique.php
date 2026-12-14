@@ -68,6 +68,7 @@ class Historique extends Model
         */
         'ancienne_valeur',
         'nouvelle_valeur',
+        'record_snapshot',
 
         /*
         | REQUEST INFORMATIONS
@@ -88,13 +89,11 @@ class Historique extends Model
     protected $casts = [
 
         'ancienne_valeur' => 'array',
-
         'nouvelle_valeur' => 'array',
+        'record_snapshot' => 'array',
 
         'statut' => 'boolean',
-
         'supprimer' => 'boolean',
-
     ];
 
 

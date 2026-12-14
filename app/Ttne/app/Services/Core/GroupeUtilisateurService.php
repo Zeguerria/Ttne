@@ -3,7 +3,8 @@
 namespace App\Services\Core;
 
 use App\Models\Groupe;
-use App\Models\GroupeMembre;
+// use App\Models\GroupeMembre;
+use App\Models\MembreGroupe;
 use App\Models\GroupeInvitation;
 use App\Models\RoleGroupe;
 use App\Models\Parametre;
@@ -481,7 +482,7 @@ class GroupeUtilisateurService
             |--------------------------------------------------------------------------
             */
 
-            GroupeMembre::create([
+            MembreGroupe::create([
 
                 'groupe_id' => $groupe->id,
                 'utilisateur_id' => $createurId,
@@ -639,7 +640,7 @@ class GroupeUtilisateurService
             $statutMembreAttente = self::obtenirParametre('S-GM-ATTENTE');
             $statutInvitationAttente = self::obtenirParametre('S-GI-ATTENTE');
 
-            $nombreMembres = GroupeMembre::where('groupe_id', $groupe->id)
+            $nombreMembres = MembreGroupe::where('groupe_id', $groupe->id)
                 ->whereIn('statut_id', [
                     $statutMembreActif->id,
                     $statutMembreAttente->id,
