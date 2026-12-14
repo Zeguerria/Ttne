@@ -115,6 +115,15 @@ Route::get('Admin/Communaute/Groupe','App\Http\Controllers\GroupeController@Inde
 
                 Route::get('Admin/Corebeille/Groupe/Tout-Destroy', [GroupeController::class, 'destroyTous'])->name('D-All-AD-GROUPE');
                 Route::post('Admin/Corebeille/Groupe/Tout-Soft', [GroupeController::class, 'corbeilleAll'])->name('C-All-AD-GROUPE');
+
+                // ==========================================================
+                // COMMUNAUTÉ — RECHERCHE AJAX DES PARTICIPANTS
+                // ==========================================================
+
+                Route::get(
+    'Admin/Communaute/RechercheMembres',
+    [GroupeController::class, 'rechercherMembres']
+)->name('RechercheMembresCommunaute');
             //AUTRES FUNCTION FIN
             //FONCTIONS DEBUT
                 Route::post('AjouterGroupe', [GroupeController::class, 'store'])->name('AjouterGroupe');

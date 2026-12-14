@@ -674,11 +674,12 @@ class GroupeController extends Controller
 
 
 
+
         public function indexCommunaute()
         {
             $user = Auth::user();
 
-            if (!$user) {
+            if (!$user || $user->supprimer) {
                 abort(403, 'Accès non autorisé.');
             }
 
@@ -694,13 +695,9 @@ class GroupeController extends Controller
                 abort(403, 'Aucun profil associé à cet utilisateur.');
             }
 
-            if (
-                !$profilConnecte->is_active ||
-                $profilConnecte->supprimer
-            ) {
+            if (!$profilConnecte->is_active || $profilConnecte->supprimer) {
                 abort(403, 'Votre profil est désactivé.');
             }
-
 
             /*
             |--------------------------------------------------------------------------
@@ -710,15 +707,9 @@ class GroupeController extends Controller
 
             $data = [];
 
-            // Utilisateur connecté
             $data['user'] = $user;
-
-            // Profil connecté
             $data['profilConnecte'] = $profilConnecte;
-
-            // Bibliothèque des icônes disponibles
             $data['groupIcons'] = $this->obtenirIconesGroupe();
-
 
             /*
             |--------------------------------------------------------------------------
@@ -731,7 +722,6 @@ class GroupeController extends Controller
                 ->orderBy('id')
                 ->get();
 
-
             /*
             |--------------------------------------------------------------------------
             | UTILISATEURS POUVANT ÊTRE CRÉATEURS
@@ -739,112 +729,14 @@ class GroupeController extends Controller
             */
 
             $data['userCreateur'] = User::where('supprimer', 0)
-
                 ->whereHas('profil', function ($query) {
-
                     $query->where('code', '!=', 'SIMPLE-UTILISATEUR')
                         ->where('is_active', 1)
                         ->where('supprimer', 0);
-
                 })
-
                 ->with('profil')
                 ->orderBy('name')
                 ->get();
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | PROFILS AUTORISÉS À ÊTRE INVITÉS
-            |--------------------------------------------------------------------------
-            */
-
-            $profilsInvitables = match ($profilConnecte->code) {
-
-                /*
-                * Un membre de la communauté peut inviter
-                * uniquement d'autres membres de la communauté.
-                */
-
-                'MEMBRE-COMMUNAUTE' => [
-                    'MEMBRE-COMMUNAUTE',
-                ],
-
-
-                /*
-                * Les profils administratifs peuvent inviter
-                * tous les profils sauf les développeurs.
-                */
-
-                'OPERATEUR',
-                'JURISTE',
-                'RH',
-                'DRH',
-                'ADMIN',
-                'DIRECTEUR-GENERAL' => [
-                    'MEMBRE-COMMUNAUTE',
-                    'OPERATEUR',
-                    'JURISTE',
-                    'RH',
-                    'DRH',
-                    'ADMIN',
-                    'DIRECTEUR-GENERAL',
-                ],
-
-
-                /*
-                * Le développeur peut inviter tout le monde
-                * sauf le super développeur.
-                */
-
-                'DEVELOPPEUR' => [
-                    'MEMBRE-COMMUNAUTE',
-                    'OPERATEUR',
-                    'JURISTE',
-                    'RH',
-                    'DRH',
-                    'ADMIN',
-                    'DIRECTEUR-GENERAL',
-                    'DEVELOPPEUR',
-                ],
-
-
-                /*
-                * Le super développeur peut inviter tous les profils.
-                * Son propre compte est exclu plus bas.
-                */
-
-                'SUPER-DEVELOPPEUR' => [
-                    'MEMBRE-COMMUNAUTE',
-                    'OPERATEUR',
-                    'JURISTE',
-                    'RH',
-                    'DRH',
-                    'ADMIN',
-                    'DIRECTEUR-GENERAL',
-                    'DEVELOPPEUR',
-                    'SUPER-DEVELOPPEUR',
-                ],
-
-                default => [],
-            };
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | UTILISATEURS INVITABLES
-            |--------------------------------------------------------------------------
-            */
-
-           $data['membresInvitables'] = User::where('supprimer', 0)
-    ->where('id', '!=', $user->id)
-    ->whereHas('profil', function ($query) use ($profilsInvitables) {
-        $query->whereIn('code', $profilsInvitables);
-    })
-    ->with('profil')
-    ->orderBy('name')
-    ->get();
-
 
             /*
             |--------------------------------------------------------------------------
@@ -852,15 +744,11 @@ class GroupeController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            $data['modesDistribution'] = Parametre::where(
-                'type_parametre_id',
-                4
-            )
+            $data['modesDistribution'] = Parametre::where('type_parametre_id', 4)
                 ->where('supprimer', 0)
                 ->where('is_active', 1)
                 ->orderBy('id')
                 ->get();
-
 
             /*
             |--------------------------------------------------------------------------
@@ -868,15 +756,11 @@ class GroupeController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            $data['validationsMembre'] = Parametre::where(
-                'type_parametre_id',
-                5
-            )
+            $data['validationsMembre'] = Parametre::where('type_parametre_id', 5)
                 ->where('supprimer', 0)
                 ->where('is_active', 1)
                 ->orderBy('id')
                 ->get();
-
 
             /*
             |--------------------------------------------------------------------------
@@ -884,15 +768,11 @@ class GroupeController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            $data['visibilites'] = Parametre::where(
-                'type_parametre_id',
-                6
-            )
+            $data['visibilites'] = Parametre::where('type_parametre_id', 6)
                 ->where('supprimer', 0)
                 ->where('is_active', 1)
                 ->orderBy('id')
                 ->get();
-
 
             /*
             |--------------------------------------------------------------------------
@@ -900,15 +780,11 @@ class GroupeController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            $data['statutsGroupe'] = Parametre::where(
-                'type_parametre_id',
-                7
-            )
+            $data['statutsGroupe'] = Parametre::where('type_parametre_id', 7)
                 ->where('supprimer', 0)
                 ->where('is_active', 1)
                 ->orderBy('id')
                 ->get();
-
 
             /*
             |--------------------------------------------------------------------------
@@ -923,6 +799,145 @@ class GroupeController extends Controller
         }
 
 
+        public function rechercherMembres(Request $request)
+        {
+            $user = Auth::user();
+
+            if (!$user || $user->supprimer) {
+                return response()->json([
+                    'message' => 'Accès non autorisé.',
+                ], 403);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | VÉRIFICATION DU PROFIL CONNECTÉ
+            |--------------------------------------------------------------------------
+            */
+
+            $profilConnecte = $user->profil;
+
+            if (
+                !$profilConnecte ||
+                !$profilConnecte->is_active ||
+                $profilConnecte->supprimer
+            ) {
+                return response()->json([
+                    'message' => 'Votre profil est désactivé.',
+                ], 403);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | TERME DE RECHERCHE
+            |--------------------------------------------------------------------------
+            */
+
+            $recherche = trim((string) $request->query('q', ''));
+
+            if (mb_strlen($recherche) < 2) {
+                return response()->json([
+                    'data' => [],
+                    'message' => 'Saisissez au moins deux caractères.',
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | NORMALISATION DU NUMÉRO
+            |--------------------------------------------------------------------------
+            */
+
+            // Conserve uniquement les chiffres du terme recherché.
+            $telephoneRecherche = preg_replace('/\D+/', '', $recherche);
+
+            /*
+            |--------------------------------------------------------------------------
+            | PROFILS AUTORISÉS
+            |--------------------------------------------------------------------------
+            */
+
+            $profilsInvitables = GroupeUtilisateurService::profilsInvitablesPour(
+                $profilConnecte->code
+            );
+
+            if (empty($profilsInvitables)) {
+                return response()->json([
+                    'data' => [],
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | RECHERCHE DES UTILISATEURS
+            |--------------------------------------------------------------------------
+            */
+
+            $membres = User::query()
+
+                ->where('supprimer', 0)
+
+                ->where('id', '!=', $user->id)
+
+                ->whereHas('profil', function ($query) use ($profilsInvitables) {
+                    $query->whereIn('code', $profilsInvitables)
+                        ->where('is_active', 1)
+                        ->where('supprimer', 0);
+                })
+
+                ->where(function ($query) use ($recherche, $telephoneRecherche) {
+
+                    // Recherche par prénom et nom.
+                    $query->where('prenom', 'LIKE', '%' . $recherche . '%')
+                        ->orWhere('name', 'LIKE', '%' . $recherche . '%');
+
+                    // Recherche par téléphone si la saisie contient des chiffres.
+                    if (strlen($telephoneRecherche) >= 2) {
+
+                        $query->orWhereRaw(
+                            "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(telephone, ' ', ''), '+', ''), '-', ''), '(', ''), ')', '') LIKE ?",
+                            ['%' . $telephoneRecherche . '%']
+                        );
+                    }
+                })
+
+                ->with('profil:id,code')
+
+                ->orderBy('prenom')
+                ->orderBy('name')
+
+                ->limit(15)
+
+                ->get([
+                    'id',
+                    'prenom',
+                    'name',
+                    'photo',
+                    'telephone',
+                ]);
+
+            /*
+            |--------------------------------------------------------------------------
+            | FORMATAGE DE LA RÉPONSE AJAX
+            |--------------------------------------------------------------------------
+            */
+
+            return response()->json([
+                'data' => $membres->map(function ($membre) {
+                    return [
+                        'id' => $membre->id,
+                        'prenom' => $membre->prenom,
+                        'name' => $membre->name,
+                        'nom_complet' => trim(
+                            $membre->prenom . ' ' . $membre->name
+                        ),
+                        'photo' => $membre->photo,
+                        'profil' => $membre->profil->code ?? null,
+                        'telephone' => $membre->telephone,
+                    ];
+                })->values(),
+            ]);
+        }
 
 
         public function storeUtilisateur(Request $request)
@@ -1061,7 +1076,8 @@ class GroupeController extends Controller
                     'required',
                     'integer',
                     'distinct',
-                    'exists:users,id',
+                    \Illuminate\Validation\Rule::exists('users', 'id')
+                        ->where('supprimer', 0),
                 ],
 
                 /*
@@ -1090,10 +1106,16 @@ class GroupeController extends Controller
 
                 'canal_invitation' => [
                     'required',
-                    'in:AUTOMATIQUE,SMS,WHATSAPP',
+                    'in:AUTOMATIQUE',
                 ],
 
             ]);
+
+            /*
+            |--------------------------------------------------------------------------
+            | ENREGISTREMENT DU GROUPE
+            |--------------------------------------------------------------------------
+            */
 
             try {
 
@@ -1114,6 +1136,7 @@ class GroupeController extends Controller
 
             return back();
         }
+
 
 
         /**

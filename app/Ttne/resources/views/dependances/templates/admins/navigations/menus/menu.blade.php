@@ -1762,6 +1762,10 @@ MOBILE
             {{-- GSAP --}}
             <script src="{{asset('dependances/templates/consomables/gsaps/gsap.js')}}"></script>
            {{-- MON DATA TABLE DEBUT --}}
+           {{-- @include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.cssstep5') --}}
+
+@include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.jsstep5')
+
 
 {{-- XLSX --}}
 <script src="{{asset('dependances/templates/consomables/tables/xlsx.js')}}"></script>

@@ -17,7 +17,7 @@ class GroupeMembre extends Model
     |--------------------------------------------------------------------------
     */
 
-    protected $table = 'groupe_membres';
+    protected $table = 'membre_groupes';
 
 
     /*

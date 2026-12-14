@@ -3,7 +3,10 @@
     COMMUNAUTE
 @endsection
 @section('header')
-@include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.jsstep5')
+{{-- @include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.jsstep5') --}}
+@include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.cssstep5')
+
+{{-- @include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.jsstep5') --}}
 
 {{--  --}}
 @endsection
@@ -4924,7 +4927,7 @@ $grid.html(currentItems.map(renderGroupCard).join(""));
                CRÉATION STATIQUE D'UN GROUPE
             ========================================================= */
 
-           
+
             /* =========================================================
                RACCOURCIS
             ========================================================= */

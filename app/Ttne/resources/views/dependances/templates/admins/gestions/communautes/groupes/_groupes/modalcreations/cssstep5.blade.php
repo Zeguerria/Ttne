@@ -1,3 +1,4 @@
+
 <style>
 
 /* ==========================================================
@@ -36,11 +37,11 @@
 .steep-5 .community-invitation-channel {
     position: relative;
     width: 100%;
+    min-width: 0;
     padding: 20px;
     background: var(--step5-panel);
     border: 1px solid var(--step5-border);
     border-radius: 15px;
-    min-width: 0;
 }
 
 .steep-5 .community-selection-panel {
@@ -108,8 +109,9 @@
 
 .steep-5 .community-search-box:focus-within {
     border-color: var(--step5-cyan);
-    box-shadow: 0 0 0 3px rgba(0,217,239,.07),
-                0 0 18px rgba(0,217,239,.06);
+    box-shadow:
+        0 0 0 3px rgba(0,217,239,.07),
+        0 0 18px rgba(0,217,239,.06);
 }
 
 .steep-5 .community-search-box > i {
@@ -144,9 +146,8 @@
 
 .steep-5 .community-search-clear {
     position: absolute;
-    right: 12px;
     top: 50%;
-    transform: translateY(-50%);
+    right: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -157,6 +158,7 @@
     background: rgba(255,255,255,.06);
     border: 0;
     border-radius: 50%;
+    transform: translateY(-50%);
     cursor: pointer;
     transition: .2s;
 }
@@ -164,6 +166,12 @@
 .steep-5 .community-search-clear:hover {
     color: #fff;
     background: var(--step5-red);
+}
+
+.steep-5 .community-search-clear:focus,
+.steep-5 .community-search-clear:focus-visible {
+    outline: 2px solid var(--step5-cyan);
+    outline-offset: 3px;
 }
 
 /* ==========================================================
@@ -189,6 +197,27 @@
 .steep-5 [data-search-counter] {
     color: var(--step5-cyan);
     font-weight: 600;
+}
+
+/* ==========================================================
+   MESSAGE : MINIMUM 2 CARACTÈRES
+========================================================== */
+
+.steep-5 .community-search-minimum {
+    margin-top: 10px;
+    padding: 9px 12px;
+    color: #b6a77d;
+    background: rgba(255,193,7,.055);
+    border: 1px solid rgba(255,193,7,.14);
+    border-radius: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+    animation: communityFadeIn .2s ease;
+}
+
+.steep-5 .community-search-minimum i {
+    margin-right: 5px;
+    color: #d6ad42;
 }
 
 /* ==========================================================
@@ -222,6 +251,23 @@
 }
 
 /* ==========================================================
+   CHARGEMENT AJAX
+========================================================== */
+
+.steep-5 .community-search-loading {
+    padding: 16px;
+    color: var(--step5-muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+.steep-5 .community-search-loading i {
+    margin-right: 7px;
+    color: var(--step5-cyan);
+    font-size: 14px;
+}
+
+/* ==========================================================
    RÉSULTAT INDIVIDUEL
 ========================================================== */
 
@@ -235,10 +281,10 @@
     padding: 12px 14px;
     cursor: pointer;
     border-bottom: 1px solid rgba(255,255,255,.055);
-    transition: background .2s;
+    transition: background .2s, border-color .2s;
 }
 
-.steep-5 .community-member-option:last-of-type {
+.steep-5 .community-member-option:last-child {
     border-bottom: 0;
 }
 
@@ -250,7 +296,14 @@
     background: rgba(0,217,239,.075);
 }
 
-/* Case à cocher personnalisée */
+.steep-5 .community-member-option:focus-within {
+    outline: 1px solid rgba(0,217,239,.6);
+    outline-offset: -2px;
+}
+
+/* ==========================================================
+   CASE À COCHER PERSONNALISÉE
+========================================================== */
 
 .steep-5 .community-member-check {
     position: relative;
@@ -266,8 +319,8 @@
     position: absolute;
     width: 1px;
     height: 1px;
+    margin: 0;
     opacity: 0;
-    pointer-events: none;
 }
 
 .steep-5 .community-member-check .custom-check {
@@ -293,7 +346,14 @@
     border-color: var(--step5-cyan);
 }
 
-/* Avatar */
+.steep-5 .community-member-check input:focus-visible + .custom-check {
+    outline: 2px solid var(--step5-cyan);
+    outline-offset: 3px;
+}
+
+/* ==========================================================
+   AVATAR
+========================================================== */
 
 .steep-5 .community-member-avatar {
     display: flex;
@@ -309,13 +369,20 @@
     border-radius: 50%;
 }
 
+.steep-5 .community-member-avatar > i {
+    font-size: 15px;
+}
+
 .steep-5 .community-member-avatar img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-/* Informations du membre */
+/* ==========================================================
+   INFORMATIONS DU MEMBRE
+========================================================== */
 
 .steep-5 .community-member-details {
     display: flex;
@@ -346,7 +413,9 @@
     margin-right: 4px;
 }
 
-/* Indicateur sélectionné */
+/* ==========================================================
+   INDICATEUR SÉLECTIONNÉ
+========================================================== */
 
 .steep-5 .community-member-status {
     display: none;
@@ -373,6 +442,7 @@
 }
 
 .steep-5 .community-no-result > i {
+    display: block;
     margin-bottom: 10px;
     color: var(--step5-cyan);
     font-size: 24px;
@@ -436,6 +506,7 @@
 .steep-5 .community-selected-chip > span,
 .steep-5 .community-phone-chip > span {
     overflow: hidden;
+    max-width: 240px;
     font-size: 11px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -464,6 +535,12 @@
     background: var(--step5-red);
 }
 
+.steep-5 .community-selected-chip button:focus-visible,
+.steep-5 .community-phone-chip button:focus-visible {
+    outline: 2px solid var(--step5-cyan);
+    outline-offset: 2px;
+}
+
 /* ==========================================================
    ACTIONS DE SÉLECTION
 ========================================================== */
@@ -485,8 +562,8 @@
 }
 
 .steep-5 .community-selection-actions small i {
-    color: var(--step5-cyan);
     margin-right: 4px;
+    color: var(--step5-cyan);
 }
 
 .steep-5 .community-selection-actions .btn-link {
@@ -498,6 +575,11 @@
 
 .steep-5 .community-selection-actions .btn-link:hover {
     color: #ff7777;
+}
+
+.steep-5 .community-selection-actions .btn-link:focus-visible {
+    outline: 2px solid var(--step5-cyan);
+    outline-offset: 3px;
 }
 
 /* ==========================================================
@@ -526,6 +608,7 @@
 
 .steep-5 .community-phone-add .futureInput:focus-within {
     border-color: var(--step5-cyan);
+    box-shadow: 0 0 0 3px rgba(0,217,239,.06);
 }
 
 .steep-5 .community-phone-add .inputIcon {
@@ -548,6 +631,11 @@
     outline: 0;
     box-shadow: none;
     font-size: 12px;
+}
+
+.steep-5 .community-phone-add .futureInput input:focus {
+    color: var(--step5-text);
+    background: transparent;
 }
 
 .steep-5 .community-phone-add .futureInput input::placeholder {
@@ -580,6 +668,7 @@
 ========================================================== */
 
 .steep-5 .community-channel-option {
+    position: relative;
     display: block;
     margin: 0;
     padding: 14px;
@@ -598,8 +687,14 @@
 
 .steep-5 .community-channel-option input {
     position: absolute;
+    width: 1px;
+    height: 1px;
     opacity: 0;
-    pointer-events: none;
+}
+
+.steep-5 .community-channel-option:focus-within {
+    outline: 1px solid var(--step5-cyan);
+    outline-offset: 3px;
 }
 
 .steep-5 .community-channel-content {
@@ -640,10 +735,11 @@
 }
 
 /* ==========================================================
-   ANIMATION
+   ANIMATIONS
 ========================================================== */
 
 @keyframes communityChipIn {
+
     from {
         opacity: 0;
         transform: scale(.94) translateY(4px);
@@ -655,8 +751,21 @@
     }
 }
 
+@keyframes communityFadeIn {
+
+    from {
+        opacity: 0;
+        transform: translateY(-3px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 /* ==========================================================
-   RESPONSIVE
+   RESPONSIVE — TABLETTES ET MOBILES
 ========================================================== */
 
 @media (max-width: 767.98px) {
@@ -698,6 +807,10 @@
     }
 }
 
+/* ==========================================================
+   RESPONSIVE — PETITS ÉCRANS
+========================================================== */
+
 @media (max-width: 420px) {
 
     .steep-5 .community-member-status {
@@ -720,6 +833,27 @@
 
     .steep-5 .community-selection-counter {
         font-size: 10px;
+    }
+
+    .steep-5 .community-selected-chip > span,
+    .steep-5 .community-phone-chip > span {
+        max-width: 170px;
+    }
+}
+
+/* ==========================================================
+   ACCESSIBILITÉ — RÉDUCTION DES ANIMATIONS
+========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .steep-5 *,
+    .steep-5 *::before,
+    .steep-5 *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
     }
 }
 

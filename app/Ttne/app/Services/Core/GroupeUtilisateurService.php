@@ -37,14 +37,101 @@ class GroupeUtilisateurService
         'SUPER-DEVELOPPEUR',
     ];
 
+    /*
+    |--------------------------------------------------------------------------
+    | PROFILS AUTORISÉS À ÊTRE INVITÉS
+    |--------------------------------------------------------------------------
+    |
+    | Cette méthode est publique afin que le contrôleur puisse
+    | utiliser exactement les mêmes règles pour la recherche AJAX.
+    |
+    */
+
+    public static function profilsInvitablesPour(string $profilCreateur): array
+    {
+        $profilsAdministratifs = [
+            'OPERATEUR',
+            'JURISTE',
+            'RH',
+            'DRH',
+            'ADMIN',
+            'DIRECTEUR-GENERAL',
+        ];
+
+        if ($profilCreateur === 'MEMBRE-COMMUNAUTE') {
+            return ['MEMBRE-COMMUNAUTE'];
+        }
+
+        if (in_array($profilCreateur, $profilsAdministratifs, true)) {
+            return [
+                'MEMBRE-COMMUNAUTE',
+                'OPERATEUR',
+                'JURISTE',
+                'RH',
+                'DRH',
+                'ADMIN',
+                'DIRECTEUR-GENERAL',
+            ];
+        }
+
+        if ($profilCreateur === 'DEVELOPPEUR') {
+            return [
+                'MEMBRE-COMMUNAUTE',
+                'OPERATEUR',
+                'JURISTE',
+                'RH',
+                'DRH',
+                'ADMIN',
+                'DIRECTEUR-GENERAL',
+                'DEVELOPPEUR',
+            ];
+        }
+
+        if ($profilCreateur === 'SUPER-DEVELOPPEUR') {
+            return [
+                'MEMBRE-COMMUNAUTE',
+                'OPERATEUR',
+                'JURISTE',
+                'RH',
+                'DRH',
+                'ADMIN',
+                'DIRECTEUR-GENERAL',
+                'DEVELOPPEUR',
+                'SUPER-DEVELOPPEUR',
+            ];
+        }
+
+        return [];
+    }
 
     /*
     |--------------------------------------------------------------------------
-    | CRÉATION D'UN GROUPE PAR UN UTILISATEUR
+    | VÉRIFICATION DES DROITS D'INVITATION
     |--------------------------------------------------------------------------
     */
 
-    public static function store(array $data)
+    public static function peutInviterProfil(
+        string $profilCreateur,
+        string $profilInvite
+    ): bool {
+        if ($profilInvite === 'SIMPLE-UTILISATEUR') {
+            return false;
+        }
+
+        return in_array(
+            $profilInvite,
+            self::profilsInvitablesPour($profilCreateur),
+            true
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | CRÉATION D'UN GROUPE
+    |--------------------------------------------------------------------------
+    */
+
+    public static function store(array $data): Groupe
     {
         DB::beginTransaction();
 
@@ -86,16 +173,11 @@ class GroupeUtilisateurService
 
             $profilCreateur = $createur->profil->code;
 
-            if (!in_array(
-                $profilCreateur,
-                self::$profilsCreateur,
-                true
-            )) {
+            if (!in_array($profilCreateur, self::$profilsCreateur, true)) {
                 throw new Exception(
                     'Votre profil ne vous autorise pas à créer un groupe.'
                 );
             }
-
 
             /*
             |--------------------------------------------------------------------------
@@ -104,57 +186,50 @@ class GroupeUtilisateurService
             */
 
             $membresInvites = $data['membres_invites'] ?? [];
-
             $telephonesInvites = $data['telephones_invitation'] ?? [];
 
-            $canalInvitation = $data['canal_invitation']
-                ?? 'AUTOMATIQUE';
+            $canalInvitation = $data['canal_invitation'] ?? 'AUTOMATIQUE';
 
-            if (!is_array($membresInvites)) {
-                throw new Exception(
-                    'La liste des membres invités est invalide.'
-                );
+            if (!is_array($membresInvites) || !is_array($telephonesInvites)) {
+                throw new Exception('Les listes d\'invitation sont invalides.');
             }
 
-            if (!is_array($telephonesInvites)) {
+            if ($canalInvitation !== 'AUTOMATIQUE') {
                 throw new Exception(
-                    'La liste des numéros de téléphone est invalide.'
+                    'Seul le canal d\'invitation automatique est actuellement disponible.'
                 );
             }
-
-            if (!in_array(
-                $canalInvitation,
-                ['AUTOMATIQUE', 'SMS', 'WHATSAPP'],
-                true
-            )) {
-                throw new Exception(
-                    'Le canal d\'invitation sélectionné est invalide.'
-                );
-            }
-
 
             /*
             |--------------------------------------------------------------------------
-            | 3. VALIDATION DES UTILISATEURS INVITÉS
+            | 3. VALIDATION DES IDENTIFIANTS
             |--------------------------------------------------------------------------
             */
 
-            $membresInvites = array_map(
-                'intval',
-                $membresInvites
-            );
+            $membresInvites = array_map('intval', $membresInvites);
 
-            if (count($membresInvites) !== count(array_unique($membresInvites))) {
+            if (in_array(0, $membresInvites, true)) {
+                throw new Exception('Un identifiant utilisateur est invalide.');
+            }
+
+            if (
+                count($membresInvites) !==
+                count(array_unique($membresInvites))
+            ) {
                 throw new Exception(
                     'Un même utilisateur ne peut pas être invité plusieurs fois.'
                 );
             }
 
             if (in_array($createurId, $membresInvites, true)) {
-                throw new Exception(
-                    'Vous ne pouvez pas vous inviter vous-même.'
-                );
+                throw new Exception('Vous ne pouvez pas vous inviter vous-même.');
             }
+
+            /*
+            |--------------------------------------------------------------------------
+            | 4. RÉCUPÉRATION ET CONTRÔLE DES UTILISATEURS
+            |--------------------------------------------------------------------------
+            */
 
             $utilisateursInvites = collect();
 
@@ -188,24 +263,21 @@ class GroupeUtilisateurService
                         );
                     }
 
-                    $profilInvite = $utilisateur->profil->code;
-
                     if (!self::peutInviterProfil(
                         $profilCreateur,
-                        $profilInvite
+                        $utilisateur->profil->code
                     )) {
                         throw new Exception(
                             'Vous n\'êtes pas autorisé à inviter '
-                            . $utilisateur->nom_complet . '.'
+                            . $utilisateur->prenom . ' ' . $utilisateur->name . '.'
                         );
                     }
                 }
             }
 
-
             /*
             |--------------------------------------------------------------------------
-            | 4. VALIDATION DES NUMÉROS DE TÉLÉPHONE
+            | 5. VALIDATION DES NUMÉROS DE TÉLÉPHONE
             |--------------------------------------------------------------------------
             */
 
@@ -224,9 +296,14 @@ class GroupeUtilisateurService
                 }
             }
 
+            $telephonesNormalises = array_map(
+                fn ($telephone) => self::normaliserTelephone($telephone),
+                $telephonesInvites
+            );
+
             if (
-                count($telephonesInvites) !==
-                count(array_unique($telephonesInvites))
+                count($telephonesNormalises) !==
+                count(array_unique($telephonesNormalises))
             ) {
                 throw new Exception(
                     'Un même numéro de téléphone ne peut pas être invité plusieurs fois.'
@@ -237,47 +314,70 @@ class GroupeUtilisateurService
                 $createur->telephone
             );
 
-            foreach ($telephonesInvites as $telephone) {
+            if (
+                $telephoneCreateur !== '' &&
+                in_array($telephoneCreateur, $telephonesNormalises, true)
+            ) {
+                throw new Exception('Vous ne pouvez pas vous inviter vous-même.');
+            }
 
-                if (
-                    self::normaliserTelephone($telephone) ===
-                    $telephoneCreateur
-                ) {
+            /*
+             * On évite d'inviter par téléphone un utilisateur
+             * déjà sélectionné dans la liste des comptes.
+             */
+
+            $telephonesComptesSelectionnes = $utilisateursInvites
+                ->pluck('telephone')
+                ->map(fn ($telephone) => self::normaliserTelephone($telephone))
+                ->filter()
+                ->values()
+                ->all();
+
+            foreach ($telephonesNormalises as $telephone) {
+
+                if (in_array($telephone, $telephonesComptesSelectionnes, true)) {
                     throw new Exception(
-                        'Vous ne pouvez pas vous inviter vous-même.'
+                        'Une personne est sélectionnée à la fois par son compte '
+                        . 'et par son numéro de téléphone.'
                     );
                 }
             }
 
             /*
-             * On évite d'inviter par téléphone une personne
-             * qui possède déjà un compte.
+             * Vérification des numéros déjà enregistrés dans la base.
              *
-             * Les numéros doivent idéalement être enregistrés
-             * dans le même format international.
+             * La comparaison est faite après normalisation afin de détecter
+             * aussi les différences de présentation des numéros.
              */
 
-            if (!empty($telephonesInvites)) {
+            if (!empty($telephonesNormalises)) {
 
-                $telephonesExistants = User::whereIn(
-                    'telephone',
-                    $telephonesInvites
-                )
-                    ->where('supprimer', 0)
-                    ->pluck('telephone');
+                $utilisateursAvecTelephone = User::where('supprimer', 0)
+                    ->whereNotNull('telephone')
+                    ->get(['id', 'telephone']);
 
-                if ($telephonesExistants->isNotEmpty()) {
-                    throw new Exception(
-                        'Un ou plusieurs numéros appartiennent déjà à des utilisateurs enregistrés. '
-                        . 'Sélectionnez ces utilisateurs dans la liste des membres.'
+                foreach ($utilisateursAvecTelephone as $utilisateur) {
+
+                    $telephoneExistant = self::normaliserTelephone(
+                        $utilisateur->telephone
                     );
+
+                    if (in_array(
+                        $telephoneExistant,
+                        $telephonesNormalises,
+                        true
+                    )) {
+                        throw new Exception(
+                            'Un ou plusieurs numéros appartiennent déjà à des utilisateurs enregistrés. '
+                            . 'Sélectionnez ces utilisateurs dans la liste des membres.'
+                        );
+                    }
                 }
             }
-
 
             /*
             |--------------------------------------------------------------------------
-            | 5. VÉRIFICATION DE LA CAPACITÉ
+            | 6. VÉRIFICATION DE LA CAPACITÉ
             |--------------------------------------------------------------------------
             */
 
@@ -289,15 +389,8 @@ class GroupeUtilisateurService
                 );
             }
 
-            /*
-             * Le créateur occupe déjà une place.
-             * Les invitations en attente réservent également une place.
-             */
-
             $nombrePlacesNecessaires =
-                1
-                + count($membresInvites)
-                + count($telephonesInvites);
+                1 + count($membresInvites) + count($telephonesInvites);
 
             if ($nombrePlacesNecessaires > $capaciteMaximale) {
                 throw new Exception(
@@ -306,44 +399,29 @@ class GroupeUtilisateurService
                 );
             }
 
-
             /*
             |--------------------------------------------------------------------------
-            | 6. GÉNÉRATION DU SLUG
+            | 7. GÉNÉRATION DU SLUG
             |--------------------------------------------------------------------------
             */
 
             $slugBase = Str::slug($data['nom']);
 
-            $slug = $slugBase;
-
-            $compteur = 1;
-
-            while (Groupe::where('slug', $slug)->exists()) {
-
-                $slug = $slugBase . '-' . $compteur;
-
-                $compteur++;
+            if ($slugBase === '') {
+                throw new Exception('Le nom du groupe ne permet pas de créer un slug valide.');
             }
 
+            $slug = self::genererSlugUnique($slugBase);
 
             /*
             |--------------------------------------------------------------------------
-            | 7. RÉCUPÉRATION DES PARAMÈTRES
+            | 8. RÉCUPÉRATION DES PARAMÈTRES
             |--------------------------------------------------------------------------
             */
 
-            $statutBrouillon = self::obtenirParametre(
-                'S-G-BROUILLON'
-            );
-
-            $statutMembreActif = self::obtenirParametre(
-                'S-GM-ACTIF'
-            );
-
-            $statutInvitationAttente = self::obtenirParametre(
-                'S-GI-ATTENTE'
-            );
+            $statutBrouillon = self::obtenirParametre('S-G-BROUILLON');
+            $statutMembreActif = self::obtenirParametre('S-GM-ACTIF');
+            $statutInvitationAttente = self::obtenirParametre('S-GI-ATTENTE');
 
             $roleCreateur = RoleGroupe::where('code', 'CREATEUR')
                 ->where('supprimer', 0)
@@ -356,21 +434,17 @@ class GroupeUtilisateurService
                 );
             }
 
-
             /*
             |--------------------------------------------------------------------------
-            | 8. CRÉATION DU GROUPE
+            | 9. CRÉATION DU GROUPE
             |--------------------------------------------------------------------------
             */
 
             $groupe = Groupe::create([
 
                 'nom' => $data['nom'],
-
                 'slug' => $slug,
-
                 'description' => $data['description'] ?? null,
-
                 'icone' => $data['icone'] ?? 'fa-users',
 
                 'createur_id' => $createurId,
@@ -389,68 +463,46 @@ class GroupeUtilisateurService
                 'nombre_participants_max' => $capaciteMaximale,
 
                 'periodicite_id' => $data['periodicite_id'],
-
                 'date_debut' => $data['date_debut'],
 
                 'date_fin_estimee' =>
                     $data['date_fin_estimee'] ?? null,
 
-                'mode_distribution_id' =>
-                    $data['mode_distribution_id'],
-
-                'validation_membre_id' =>
-                    $data['validation_membre_id'],
-
+                'mode_distribution_id' => $data['mode_distribution_id'],
+                'validation_membre_id' => $data['validation_membre_id'],
                 'visibilite_id' => $data['visibilite_id'],
-
                 'statut_id' => $statutBrouillon->id,
 
             ]);
 
-
             /*
             |--------------------------------------------------------------------------
-            | 9. AJOUT AUTOMATIQUE DU CRÉATEUR
+            | 10. AJOUT DU CRÉATEUR COMME PREMIER MEMBRE
             |--------------------------------------------------------------------------
-            |
-            | Le créateur devient le premier membre du groupe.
-            | Il occupe donc la position 1.
-            |
             */
 
             GroupeMembre::create([
 
                 'groupe_id' => $groupe->id,
-
                 'utilisateur_id' => $createurId,
-
                 'role_groupe_id' => $roleCreateur->id,
-
                 'statut_id' => $statutMembreActif->id,
 
                 'position' => 1,
-
                 'montant_depot' => 0,
 
                 'date_demande' => now(),
-
                 'date_validation' => now(),
-
                 'valider_par' => null,
 
                 'supprimer' => 0,
 
             ]);
 
-
             /*
             |--------------------------------------------------------------------------
-            | 10. CRÉATION DES INVITATIONS PAR COMPTE
+            | 11. INVITATIONS DES UTILISATEURS POSSÉDANT UN COMPTE
             |--------------------------------------------------------------------------
-            |
-            | Les utilisateurs ne deviennent pas membres à ce stade.
-            | Ils doivent d'abord accepter leur invitation.
-            |
             */
 
             foreach ($utilisateursInvites as $utilisateur) {
@@ -458,39 +510,29 @@ class GroupeUtilisateurService
                 GroupeInvitation::create([
 
                     'groupe_id' => $groupe->id,
-
                     'utilisateur_id' => $utilisateur->id,
-
                     'telephone' => null,
 
                     'invite_par' => $createurId,
-
                     'canal' => $canalInvitation,
 
                     'statut_id' => $statutInvitationAttente->id,
 
                     'date_envoi' => null,
-
                     'date_reponse' => null,
-
                     'date_expiration' => null,
 
-                    'token' => Str::random(64),
+                    'token' => self::genererTokenUnique(),
 
                     'supprimer' => 0,
 
                 ]);
             }
 
-
             /*
             |--------------------------------------------------------------------------
-            | 11. CRÉATION DES INVITATIONS PAR TÉLÉPHONE
+            | 12. INVITATIONS EXTERNES PAR TÉLÉPHONE
             |--------------------------------------------------------------------------
-            |
-            | Aucun utilisateur fictif n'est créé.
-            | L'invitation reste associée au numéro de téléphone.
-            |
             */
 
             foreach ($telephonesInvites as $telephone) {
@@ -498,45 +540,32 @@ class GroupeUtilisateurService
                 GroupeInvitation::create([
 
                     'groupe_id' => $groupe->id,
-
                     'utilisateur_id' => null,
-
                     'telephone' => $telephone,
 
                     'invite_par' => $createurId,
-
                     'canal' => $canalInvitation,
 
                     'statut_id' => $statutInvitationAttente->id,
 
                     'date_envoi' => null,
-
                     'date_reponse' => null,
-
                     'date_expiration' => null,
 
-                    'token' => Str::random(64),
+                    'token' => self::genererTokenUnique(),
 
                     'supprimer' => 0,
 
                 ]);
             }
 
-
             /*
             |--------------------------------------------------------------------------
-            | 12. HISTORIQUE
+            | 13. HISTORIQUE
             |--------------------------------------------------------------------------
             */
 
             HistoriqueService::creer($groupe);
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | 13. VALIDATION TRANSACTION
-            |--------------------------------------------------------------------------
-            */
 
             DB::commit();
 
@@ -547,32 +576,24 @@ class GroupeUtilisateurService
             DB::rollBack();
 
             throw new Exception(
-                'Erreur lors de la création du groupe : '
-                . $e->getMessage(),
+                'Erreur lors de la création du groupe : ' . $e->getMessage(),
                 0,
                 $e
             );
         }
     }
 
-
     /*
     |--------------------------------------------------------------------------
-    | MODIFICATION D'UN GROUPE PAR SON CRÉATEUR
+    | MODIFICATION D'UN GROUPE
     |--------------------------------------------------------------------------
     */
 
-    public static function update(array $data)
+    public static function update(array $data): Groupe
     {
         DB::beginTransaction();
 
         try {
-
-            /*
-            |--------------------------------------------------------------------------
-            | 1. UTILISATEUR CONNECTÉ
-            |--------------------------------------------------------------------------
-            */
 
             $createurId = Auth::id();
 
@@ -582,22 +603,15 @@ class GroupeUtilisateurService
                 );
             }
 
-
             /*
             |--------------------------------------------------------------------------
-            | 2. RÉCUPÉRATION DU GROUPE
+            | GROUPE VERROUILLÉ POUR ÉVITER LES MODIFICATIONS CONCURRENTES
             |--------------------------------------------------------------------------
             */
 
             $groupe = Groupe::where('supprimer', 0)
+                ->lockForUpdate()
                 ->findOrFail($data['id']);
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | 3. VÉRIFICATION DU CRÉATEUR
-            |--------------------------------------------------------------------------
-            */
 
             if ((int) $groupe->createur_id !== (int) $createurId) {
                 throw new Exception(
@@ -605,19 +619,11 @@ class GroupeUtilisateurService
                 );
             }
 
-
-            /*
-            |--------------------------------------------------------------------------
-            | 4. ANCIENNES VALEURS
-            |--------------------------------------------------------------------------
-            */
-
             $ancienneValeur = $groupe->toArray();
 
-
             /*
             |--------------------------------------------------------------------------
-            | 5. VÉRIFICATION DE LA CAPACITÉ
+            | CAPACITÉ
             |--------------------------------------------------------------------------
             */
 
@@ -629,11 +635,15 @@ class GroupeUtilisateurService
                 );
             }
 
-            $nombreMembresActifs = GroupeMembre::where(
-                'groupe_id',
-                $groupe->id
-            )
-                ->where('statut_id', self::obtenirParametre('S-GM-ACTIF')->id)
+            $statutMembreActif = self::obtenirParametre('S-GM-ACTIF');
+            $statutMembreAttente = self::obtenirParametre('S-GM-ATTENTE');
+            $statutInvitationAttente = self::obtenirParametre('S-GI-ATTENTE');
+
+            $nombreMembres = GroupeMembre::where('groupe_id', $groupe->id)
+                ->whereIn('statut_id', [
+                    $statutMembreActif->id,
+                    $statutMembreAttente->id,
+                ])
                 ->where('supprimer', 0)
                 ->count();
 
@@ -641,28 +651,24 @@ class GroupeUtilisateurService
                 'groupe_id',
                 $groupe->id
             )
-                ->where('statut_id', self::obtenirParametre('S-GI-ATTENTE')->id)
+                ->where('statut_id', $statutInvitationAttente->id)
                 ->where('supprimer', 0)
                 ->count();
 
-            $placesNecessaires =
-                $nombreMembresActifs + $nombreInvitationsEnAttente;
+            $placesNecessaires = $nombreMembres + $nombreInvitationsEnAttente;
 
             if ($capaciteMaximale < $placesNecessaires) {
                 throw new Exception(
                     'La nouvelle capacité est insuffisante. '
                     . 'Le groupe compte actuellement '
-                    . $nombreMembresActifs
-                    . ' membre(s) actif(s) et '
-                    . $nombreInvitationsEnAttente
-                    . ' invitation(s) en attente.'
+                    . $nombreMembres . ' participation(s) active(s) ou en attente et '
+                    . $nombreInvitationsEnAttente . ' invitation(s) en attente.'
                 );
             }
 
-
             /*
             |--------------------------------------------------------------------------
-            | 6. GÉNÉRATION DU SLUG
+            | SLUG
             |--------------------------------------------------------------------------
             */
 
@@ -672,33 +678,22 @@ class GroupeUtilisateurService
 
                 $slugBase = Str::slug($data['nom']);
 
-                $slug = $slugBase;
-
-                $compteur = 1;
-
-                while (
-                    Groupe::where('slug', $slug)
-                        ->where('id', '!=', $groupe->id)
-                        ->exists()
-                ) {
-
-                    $slug = $slugBase . '-' . $compteur;
-
-                    $compteur++;
+                if ($slugBase === '') {
+                    throw new Exception('Le nom du groupe ne permet pas de créer un slug valide.');
                 }
-            }
 
+                $slug = self::genererSlugUnique($slugBase, $groupe->id);
+            }
 
             /*
             |--------------------------------------------------------------------------
-            | 7. MODIFICATION DU GROUPE
+            | MISE À JOUR
             |--------------------------------------------------------------------------
             */
 
             $groupe->update([
 
                 'nom' => $data['nom'],
-
                 'slug' => $slug,
 
                 'description' => $data['description'] ?? null,
@@ -707,7 +702,6 @@ class GroupeUtilisateurService
                     ?? $groupe->icone
                     ?? 'fa-users',
 
-                // Le créateur reste inchangé
                 'createur_id' => $groupe->createur_id,
 
                 'montant_cotisation' => $data['montant_cotisation'],
@@ -724,44 +718,24 @@ class GroupeUtilisateurService
                 'nombre_participants_max' => $capaciteMaximale,
 
                 'periodicite_id' => $data['periodicite_id'],
-
                 'date_debut' => $data['date_debut'],
 
                 'date_fin_estimee' =>
                     $data['date_fin_estimee'] ?? null,
 
-                'mode_distribution_id' =>
-                    $data['mode_distribution_id'],
-
-                'validation_membre_id' =>
-                    $data['validation_membre_id'],
-
+                'mode_distribution_id' => $data['mode_distribution_id'],
+                'validation_membre_id' => $data['validation_membre_id'],
                 'visibilite_id' => $data['visibilite_id'],
 
-                // Le statut actuel est conservé
                 'statut_id' => $groupe->statut_id,
 
             ]);
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | 8. HISTORIQUE
-            |--------------------------------------------------------------------------
-            */
 
             HistoriqueService::modifier(
                 $groupe,
                 $ancienneValeur,
                 $groupe->toArray()
             );
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | 9. VALIDATION TRANSACTION
-            |--------------------------------------------------------------------------
-            */
 
             DB::commit();
 
@@ -772,18 +746,16 @@ class GroupeUtilisateurService
             DB::rollBack();
 
             throw new Exception(
-                'Erreur lors de la modification du groupe : '
-                . $e->getMessage(),
+                'Erreur lors de la modification du groupe : ' . $e->getMessage(),
                 0,
                 $e
             );
         }
     }
 
-
     /*
     |--------------------------------------------------------------------------
-    | RÉCUPÉRER UN PARAMÈTRE ACTIF PAR SON CODE
+    | RÉCUPÉRER UN PARAMÈTRE ACTIF
     |--------------------------------------------------------------------------
     */
 
@@ -803,82 +775,47 @@ class GroupeUtilisateurService
         return $parametre;
     }
 
-
     /*
     |--------------------------------------------------------------------------
-    | VÉRIFIER LES DROITS D'INVITATION SELON LES PROFILS
+    | GÉNÉRER UN SLUG UNIQUE
     |--------------------------------------------------------------------------
     */
 
-    private static function peutInviterProfil(
-        string $profilCreateur,
-        string $profilInvite
-    ): bool {
+    private static function genererSlugUnique(
+        string $slugBase,
+        ?int $groupeId = null
+    ): string {
+        $slug = $slugBase;
+        $compteur = 1;
 
-        /*
-         * Les simples utilisateurs ne peuvent jamais être invités.
-         */
-
-        if ($profilInvite === 'SIMPLE-UTILISATEUR') {
-            return false;
+        while (
+            Groupe::where('slug', $slug)
+                ->when($groupeId, function ($query) use ($groupeId) {
+                    $query->where('id', '!=', $groupeId);
+                })
+                ->exists()
+        ) {
+            $slug = $slugBase . '-' . $compteur;
+            $compteur++;
         }
 
-        /*
-         * Un membre de la communauté peut inviter
-         * uniquement un autre membre de la communauté.
-         */
-
-        if ($profilCreateur === 'MEMBRE-COMMUNAUTE') {
-            return $profilInvite === 'MEMBRE-COMMUNAUTE';
-        }
-
-        /*
-         * Les profils administratifs peuvent inviter
-         * tous les profils sauf DEVELOPPEUR et SUPER-DEVELOPPEUR.
-         */
-
-        $profilsAdministratifs = [
-            'OPERATEUR',
-            'JURISTE',
-            'RH',
-            'DRH',
-            'ADMIN',
-            'DIRECTEUR-GENERAL',
-        ];
-
-        if (in_array(
-            $profilCreateur,
-            $profilsAdministratifs,
-            true
-        )) {
-            return !in_array(
-                $profilInvite,
-                ['DEVELOPPEUR', 'SUPER-DEVELOPPEUR'],
-                true
-            );
-        }
-
-        /*
-         * Un développeur peut inviter tout le monde
-         * sauf un super-développeur.
-         */
-
-        if ($profilCreateur === 'DEVELOPPEUR') {
-            return $profilInvite !== 'SUPER-DEVELOPPEUR';
-        }
-
-        /*
-         * Un super-développeur peut inviter tous les profils,
-         * à l'exception de lui-même (vérifié par l'identifiant).
-         */
-
-        if ($profilCreateur === 'SUPER-DEVELOPPEUR') {
-            return true;
-        }
-
-        return false;
+        return $slug;
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | GÉNÉRER UN TOKEN UNIQUE
+    |--------------------------------------------------------------------------
+    */
+
+    private static function genererTokenUnique(): string
+    {
+        do {
+            $token = Str::random(64);
+        } while (GroupeInvitation::where('token', $token)->exists());
+
+        return $token;
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -886,7 +823,7 @@ class GroupeUtilisateurService
     |--------------------------------------------------------------------------
     */
 
-    private static function normaliserTelephone(?string $telephone): string
+    public static function normaliserTelephone(?string $telephone): string
     {
         if (!$telephone) {
             return '';

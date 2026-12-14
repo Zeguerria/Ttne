@@ -1,3 +1,4 @@
+
 <script>
 (function ($, window, document) {
 
@@ -11,6 +12,9 @@
     const ROOT = '[data-community-participants]';
     const NS = '.communityStep5';
 
+    const DELAI_RECHERCHE = 350;
+    const LONGUEUR_MINIMALE = 2;
+
     /*
     |--------------------------------------------------------------------------
     | OUTILS
@@ -18,6 +22,7 @@
     */
 
     function normaliserTexte(value) {
+
         return String(value || '')
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
@@ -26,6 +31,7 @@
     }
 
     function normaliserNumero(value) {
+
         return String(value || '').replace(/\D/g, '');
     }
 
@@ -37,6 +43,7 @@
         }
 
         if (window.Swal && typeof window.Swal.fire === 'function') {
+
             window.Swal.fire({
                 toast: true,
                 position: 'top-end',
@@ -45,19 +52,36 @@
                 showConfirmButton: false,
                 timer: 3000
             });
+
             return;
         }
 
         window.alert(message);
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | ÉTAT INDIVIDUEL DU COMPOSANT
+    |--------------------------------------------------------------------------
+    */
+
     function obtenirEtat($root) {
 
         let state = $root.data('community-step5-state');
 
         if (!state) {
+
             state = {
-                participants: Object.create(null)
+
+                participants: Object.create(null),
+
+                rechercheXHR: null,
+
+                rechercheTimer: null,
+
+                derniereRecherche: '',
+
+                derniereRequete: 0
             };
 
             $root.data('community-step5-state', state);
@@ -66,23 +90,155 @@
         return state;
     }
 
-    function obtenirOptions($root) {
-        return $root.find('[data-member-option]');
+    /*
+    |--------------------------------------------------------------------------
+    | ANNULER UNE RECHERCHE
+    |--------------------------------------------------------------------------
+    */
+
+    function annulerRecherche($root) {
+
+        const state = obtenirEtat($root);
+
+        clearTimeout(state.rechercheTimer);
+
+        state.rechercheTimer = null;
+
+        /*
+         * Invalider immédiatement les anciennes réponses.
+         */
+
+        state.derniereRequete++;
+
+        if (state.rechercheXHR) {
+
+            const xhr = state.rechercheXHR;
+
+            state.rechercheXHR = null;
+
+            xhr.abort();
+        }
     }
 
     /*
     |--------------------------------------------------------------------------
-    | SYNCHRONISATION DE LA SÉLECTION
+    | GESTION DES PARTICIPANTS
     |--------------------------------------------------------------------------
     */
 
-    function synchroniserOption($root, id, selected) {
+    function actualiserSelection($root) {
 
-        obtenirOptions($root).filter(function () {
-            return String($(this).attr('data-member-id')) === String(id);
-        }).each(function () {
+        const state = obtenirEtat($root);
+
+        const participants = state.participants;
+
+        const ids = Object.keys(participants);
+
+        const $inputs = $root.find('[data-selected-inputs]');
+
+        const $display = $root.find('[data-selected-display]');
+
+        $inputs.empty();
+
+        $display.empty();
+
+        $root.find('[data-selected-count]').text(ids.length);
+
+        /*
+        |--------------------------------------------------------------------------
+        | ÉTAT VIDE
+        |--------------------------------------------------------------------------
+        */
+
+        if (!ids.length) {
+
+            $('<span>', {
+
+                class: 'community-selection-empty',
+
+                text: 'Aucun participant sélectionné pour le moment.'
+
+            }).appendTo($display);
+
+        } else {
+
+            /*
+            |--------------------------------------------------------------------------
+            | RECONSTRUCTION DES PARTICIPANTS
+            |--------------------------------------------------------------------------
+            */
+
+            ids.forEach(function (id) {
+
+                const membre = participants[id];
+
+                /*
+                 * Champ transmis au contrôleur.
+                 */
+
+                $('<input>', {
+
+                    type: 'hidden',
+
+                    name: 'membres_invites[]',
+
+                    value: id
+
+                }).appendTo($inputs);
+
+                /*
+                 * Pastille du participant.
+                 */
+
+                const $chip = $('<div>', {
+
+                    class: 'community-selected-chip'
+                });
+
+                $('<span>', {
+
+                    text: membre.nom
+
+                }).appendTo($chip);
+
+                const $remove = $('<button>', {
+
+                    type: 'button',
+
+                    'data-remove-member': id,
+
+                    title: 'Retirer ce participant',
+
+                    'aria-label': 'Retirer ' + membre.nom
+                });
+
+                $('<i>', {
+
+                    class: 'fa fa-times'
+
+                }).appendTo($remove);
+
+                $chip.append($remove);
+
+                $display.append($chip);
+            });
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | SYNCHRONISATION DES CASES À COCHER
+        |--------------------------------------------------------------------------
+        */
+
+        $root.find('[data-member-option]').each(function () {
 
             const $option = $(this);
+
+            const id = String(
+                $option.attr('data-member-id')
+            );
+
+            const selected = Boolean(participants[id]);
 
             $option.find('[data-member-checkbox]')
                 .prop('checked', selected);
@@ -91,168 +247,653 @@
         });
     }
 
-    function actualiserSelection($root) {
+    /*
+    |--------------------------------------------------------------------------
+    | AJOUTER UN PARTICIPANT
+    |--------------------------------------------------------------------------
+    */
 
-        const state = obtenirEtat($root);
-        const participants = state.participants;
-        const ids = Object.keys(participants);
-
-        const $inputs = $root.find('[data-selected-inputs]');
-        const $display = $root.find('[data-selected-display]');
-
-        $inputs.empty();
-        $display.empty();
-
-        $root.find('[data-selected-count]').text(ids.length);
-
-        if (!ids.length) {
-
-            $('<span>', {
-                class: 'community-selection-empty',
-                text: 'Aucun participant sélectionné pour le moment.'
-            }).appendTo($display);
-
-            return;
-        }
-
-        ids.forEach(function (id) {
-
-            const membre = participants[id];
-
-            $('<input>', {
-                type: 'hidden',
-                name: 'membres_invites[]',
-                value: id
-            }).appendTo($inputs);
-
-            const $chip = $('<div>', {
-                class: 'community-selected-chip'
-            });
-
-            $('<span>', {
-                text: membre.nom
-            }).appendTo($chip);
-
-            const $remove = $('<button>', {
-                type: 'button',
-                'data-remove-member': id,
-                title: 'Retirer ce participant',
-                'aria-label': 'Retirer ' + membre.nom
-            });
-
-            $('<i>', {
-                class: 'fa fa-times'
-            }).appendTo($remove);
-
-            $chip.append($remove);
-            $display.append($chip);
-        });
-    }
-
-    function ajouterParticipant($root, $option) {
+    function ajouterParticipant($root, membre) {
 
         const state = obtenirEtat($root);
 
-        const id = String($option.attr('data-member-id') || '');
+        const id = String(membre.id || '');
 
         if (!id) return;
 
-        // Empêcher toute sélection en double.
+        /*
+         * Éviter les doublons par identifiant.
+         */
+
         if (state.participants[id]) {
-            synchroniserOption($root, id, true);
+
+            actualiserSelection($root);
+
             return;
         }
 
         const telephone = normaliserNumero(
-            $option.attr('data-member-phone')
+            membre.telephone
         );
 
-        // Vérifier que le numéro n'est pas déjà dans les invitations externes.
+        /*
+        |--------------------------------------------------------------------------
+        | CONTRÔLE AVEC LES INVITATIONS TÉLÉPHONIQUES
+        |--------------------------------------------------------------------------
+        */
+
         if (telephone) {
 
             let doublon = false;
 
             $root.find('.community-phone-chip').each(function () {
 
-                if (
-                    normaliserNumero($(this).attr('data-phone')) === telephone
-                ) {
+                const numeroExistant = normaliserNumero(
+                    $(this).attr('data-phone')
+                );
+
+                if (numeroExistant === telephone) {
+
                     doublon = true;
+
                     return false;
                 }
-
             });
 
             if (doublon) {
 
-                synchroniserOption($root, id, false);
-
                 afficherMessage(
-                    'Ce numéro figure déjà dans les invitations externes.',
+                    'Ce membre figure déjà dans les invitations téléphoniques.',
                     'warning'
                 );
+
+                actualiserSelection($root);
 
                 return;
             }
         }
 
-        const nom = $option
-            .find('.community-member-details strong')
-            .first()
-            .text()
-            .trim();
+        /*
+        |--------------------------------------------------------------------------
+        | ENREGISTREMENT EN MÉMOIRE
+        |--------------------------------------------------------------------------
+        */
 
         state.participants[id] = {
+
             id: id,
-            nom: nom || 'Membre #' + id,
+
+            nom: membre.nom || 'Membre #' + id,
+
             telephone: telephone
         };
 
-        synchroniserOption($root, id, true);
-        actualiserSelection($root);
-    }
-
-    function retirerParticipant($root, id) {
-
-        const state = obtenirEtat($root);
-
-        id = String(id);
-
-        if (!state.participants[id]) return;
-
-        delete state.participants[id];
-
-        synchroniserOption($root, id, false);
         actualiserSelection($root);
     }
 
     /*
     |--------------------------------------------------------------------------
-    | RECHERCHE MULTI-CRITÈRES
+    | RETIRER UN PARTICIPANT
+    |--------------------------------------------------------------------------
+    */
+
+    function retirerParticipant($root, id) {
+
+        const state = obtenirEtat($root);
+
+        id = String(id || '');
+
+        if (!state.participants[id]) return;
+
+        delete state.participants[id];
+
+        actualiserSelection($root);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | CONSTRUCTION D'UN RÉSULTAT AJAX
+    |--------------------------------------------------------------------------
+    */
+
+    function construireOption(membre, $root) {
+
+        const state = obtenirEtat($root);
+
+        const id = String(membre.id || '');
+
+        const prenom = String(membre.prenom || '');
+
+        const nom = String(
+            membre.name || membre.nom || ''
+        );
+
+        const nomComplet = String(
+            membre.nom_complet || (prenom + ' ' + nom)
+        ).trim();
+
+        const telephone = String(membre.telephone || '');
+
+        const selected = Boolean(
+            state.participants[id]
+        );
+
+        const $option = $('<label>', {
+
+            class: 'community-member-option' +
+                (selected ? ' selected' : ''),
+
+            'data-member-option': '',
+
+            'data-member-id': id,
+
+            'data-member-name': nomComplet,
+
+            'data-member-phone': telephone
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | CASE À COCHER
+        |--------------------------------------------------------------------------
+        */
+
+        const $checkContainer = $('<span>', {
+
+            class: 'community-member-check'
+        });
+
+        const $checkbox = $('<input>', {
+
+            type: 'checkbox',
+
+            'data-member-checkbox': '',
+
+            value: id,
+
+            checked: selected,
+
+            'aria-label': 'Sélectionner ' + nomComplet
+        });
+
+        const $customCheck = $('<span>', {
+
+            class: 'custom-check'
+
+        }).append(
+
+            $('<i>', {
+                class: 'fa fa-check'
+            })
+
+        );
+
+        $checkContainer.append(
+            $checkbox,
+            $customCheck
+        );
+
+        /*
+        |--------------------------------------------------------------------------
+        | AVATAR
+        |--------------------------------------------------------------------------
+        */
+
+        const $avatar = $('<span>', {
+
+            class: 'community-member-avatar'
+        });
+
+        if (membre.photo) {
+
+            $('<img>', {
+
+                src: membre.photo,
+
+                alt: 'Photo de ' + nomComplet,
+
+                loading: 'lazy'
+
+            }).appendTo($avatar);
+
+        } else {
+
+            $('<i>', {
+
+                class: 'fa fa-user'
+
+            }).appendTo($avatar);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | INFORMATIONS DU MEMBRE
+        |--------------------------------------------------------------------------
+        */
+
+        const $details = $('<span>', {
+
+            class: 'community-member-details'
+        });
+
+        $('<strong>', {
+
+            text: nomComplet
+
+        }).appendTo($details);
+
+        const $phone = $('<small>');
+
+        $('<i>', {
+
+            class: 'fa fa-phone'
+
+        }).appendTo($phone);
+
+        $phone.append(
+
+            document.createTextNode(
+                ' ' + (
+                    telephone || 'Aucun numéro renseigné'
+                )
+            )
+
+        );
+
+        $details.append($phone);
+
+        /*
+        |--------------------------------------------------------------------------
+        | STATUT DE SÉLECTION
+        |--------------------------------------------------------------------------
+        */
+
+        const $status = $('<span>', {
+
+            class: 'community-member-status'
+        });
+
+        $('<i>', {
+
+            class: 'fa fa-check'
+
+        }).appendTo($status);
+
+        $status.append(
+
+            document.createTextNode(' Sélectionné')
+
+        );
+
+        /*
+        |--------------------------------------------------------------------------
+        | ASSEMBLAGE
+        |--------------------------------------------------------------------------
+        */
+
+        $option.append(
+            $checkContainer,
+            $avatar,
+            $details,
+            $status
+        );
+
+        return $option;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | AFFICHER LE MESSAGE DES 2 CARACTÈRES
+    |--------------------------------------------------------------------------
+    */
+
+    function actualiserMinimumRecherche($root, terme) {
+
+        const $minimum = $root.find('[data-search-minimum]');
+
+        const afficher = (
+            terme.length > 0 &&
+            terme.length < LONGUEUR_MINIMALE
+        );
+
+        $minimum.toggle(afficher);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | RECHERCHE AJAX
+    | NOM ET PRÉNOM UNIQUEMENT
     |--------------------------------------------------------------------------
     */
 
     function effectuerRecherche($root) {
 
+        const state = obtenirEtat($root);
+
         const $search = $root.find('[data-member-search]');
+
         const $list = $root.find('[data-member-results]');
+
+        const $items = $root.find('[data-member-result-items]');
+
         const $counter = $root.find('[data-search-counter]');
+
         const $clear = $root.find('[data-clear-search]');
+
+        const $loading = $root.find('[data-search-loading]');
+
         const $noResult = $root.find('[data-no-search-result]');
 
-        const rechercheTexte = normaliserTexte($search.val());
-        const rechercheNumero = normaliserNumero($search.val());
+        const terme = String(
+            $search.val() || ''
+        ).trim();
 
-        const $options = obtenirOptions($root);
+        const url = $search.attr('data-search-url');
 
-        // Recherche vide : on masque simplement les résultats.
-        if (!rechercheTexte && !rechercheNumero) {
+        /*
+        |--------------------------------------------------------------------------
+        | CONTRÔLE DE LA LONGUEUR
+        |--------------------------------------------------------------------------
+        */
 
-            $options.hide();
+        actualiserMinimumRecherche($root, terme);
+
+        if (terme.length < LONGUEUR_MINIMALE) {
+
+            $items.empty();
 
             $list.hide();
+
             $counter.hide();
+
+            $loading.hide();
+
+            $noResult.hide();
+
+            $clear.toggle(Boolean(terme));
+
+            $search.attr('aria-expanded', 'false');
+
+            return;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | INVALIDATION DE LA REQUÊTE PRÉCÉDENTE
+        |--------------------------------------------------------------------------
+        */
+
+        if (state.rechercheXHR) {
+
+            const ancienneXHR = state.rechercheXHR;
+
+            state.rechercheXHR = null;
+
+            ancienneXHR.abort();
+        }
+
+        const numeroRequete = ++state.derniereRequete;
+
+        state.derniereRecherche = terme;
+
+        /*
+        |--------------------------------------------------------------------------
+        | VÉRIFICATION DE L'URL
+        |--------------------------------------------------------------------------
+        */
+
+        if (!url) {
+
+            console.error(
+                'CommunityStep5 : data-search-url est absent.'
+            );
+
+            $loading.hide();
+
+            $list.hide();
+
+            $search.attr('aria-expanded', 'false');
+
+            afficherMessage(
+                'La route de recherche des membres n’est pas configurée.',
+                'error'
+            );
+
+            return;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | AFFICHAGE DU CHARGEMENT
+        |--------------------------------------------------------------------------
+        */
+
+        $list.show();
+
+        $loading.show();
+
+        $noResult.hide();
+
+        $items.empty();
+
+        $counter.hide();
+
+        $clear.show();
+
+        $search.attr('aria-expanded', 'true');
+
+        $list.attr('aria-busy', 'true');
+
+        /*
+        |--------------------------------------------------------------------------
+        | REQUÊTE AJAX
+        |--------------------------------------------------------------------------
+        */
+
+        const xhr = $.ajax({
+
+            url: url,
+
+            method: 'GET',
+
+            dataType: 'json',
+
+            data: {
+                q: terme
+            }
+        });
+
+        state.rechercheXHR = xhr;
+
+        /*
+        |--------------------------------------------------------------------------
+        | SUCCÈS
+        |--------------------------------------------------------------------------
+        */
+
+        xhr.done(function (response) {
+
+            /*
+             * Ignorer toute réponse obsolète.
+             */
+
+            if (numeroRequete !== state.derniereRequete) {
+                return;
+            }
+
+            if (terme !== state.derniereRecherche) {
+                return;
+            }
+
+            const membres = (
+                response &&
+                Array.isArray(response.data)
+            ) ? response.data : [];
+
+            $items.empty();
+
+            membres.forEach(function (membre) {
+
+                if (!membre || !membre.id) return;
+
+                const $option = construireOption(
+                    membre,
+                    $root
+                );
+
+                $items.append($option);
+            });
+
+            $counter
+                .text(membres.length + ' membre(s) trouvé(s)')
+                .show();
+
+            $noResult.toggle(membres.length === 0);
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | ERREUR
+        |--------------------------------------------------------------------------
+        */
+
+        xhr.fail(function (xhr, status) {
+
+            if (status === 'abort') return;
+
+            if (numeroRequete !== state.derniereRequete) {
+                return;
+            }
+
+            $items.empty();
+
+            $counter.hide();
+
+            $noResult.hide();
+
+            $list.hide();
+
+            $search.attr('aria-expanded', 'false');
+
+            let message = 'Impossible de récupérer les membres. Réessayez.';
+
+            if (xhr.status === 401 || xhr.status === 403) {
+
+                message = 'Vous n’êtes pas autorisé à rechercher ces membres.';
+
+            } else if (xhr.status === 419) {
+
+                message = 'Votre session a expiré. Actualisez la page.';
+            }
+
+            afficherMessage(message, 'error');
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | FIN DE REQUÊTE
+        |--------------------------------------------------------------------------
+        */
+
+        xhr.always(function () {
+
+            /*
+             * Ne jamais modifier le chargement d'une nouvelle requête.
+             */
+
+            if (state.rechercheXHR === xhr) {
+
+                state.rechercheXHR = null;
+
+                $loading.hide();
+
+                $list.attr('aria-busy', 'false');
+            }
+        });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PROGRAMMER UNE RECHERCHE
+    |--------------------------------------------------------------------------
+    */
+
+    function programmerRecherche($root) {
+
+        const state = obtenirEtat($root);
+
+        const $search = $root.find('[data-member-search]');
+
+        const terme = String(
+            $search.val() || ''
+        ).trim();
+
+        /*
+         * Annuler immédiatement l'ancien timer et l'ancienne requête.
+         * Cela évite qu'une réponse obsolète s'affiche pendant le délai.
+         */
+
+        annulerRecherche($root);
+
+        state.derniereRecherche = terme;
+
+        const $list = $root.find('[data-member-results]');
+
+        const $items = $root.find('[data-member-result-items]');
+
+        const $counter = $root.find('[data-search-counter]');
+
+        const $loading = $root.find('[data-search-loading]');
+
+        const $noResult = $root.find('[data-no-search-result]');
+
+        const $clear = $root.find('[data-clear-search]');
+
+        actualiserMinimumRecherche($root, terme);
+
+        /*
+        |--------------------------------------------------------------------------
+        | SAISIE VIDE
+        |--------------------------------------------------------------------------
+        */
+
+        if (!terme.length) {
+
+            $items.empty();
+
+            $list.hide();
+
+            $counter.hide();
+
+            $loading.hide();
+
+            $noResult.hide();
+
             $clear.hide();
+
+            $search.attr('aria-expanded', 'false');
+
+            return;
+        }
+
+        $clear.show();
+
+        /*
+        |--------------------------------------------------------------------------
+        | MOINS DE 2 CARACTÈRES
+        |--------------------------------------------------------------------------
+        */
+
+        if (terme.length < LONGUEUR_MINIMALE) {
+
+            $items.empty();
+
+            $list.hide();
+
+            $counter.hide();
+
+            $loading.hide();
+
             $noResult.hide();
 
             $search.attr('aria-expanded', 'false');
@@ -260,64 +901,53 @@
             return;
         }
 
-        $list.show();
-        $counter.show();
-        $clear.show();
+        /*
+        |--------------------------------------------------------------------------
+        | DÉLAI AVANT RECHERCHE
+        |--------------------------------------------------------------------------
+        */
 
-        $search.attr('aria-expanded', 'true');
+        $list.hide();
 
-        const termes = rechercheTexte.split(/\s+/).filter(Boolean);
+        $items.empty();
 
-        let resultats = 0;
+        $counter.hide();
 
-        $options.each(function () {
+        $loading.hide();
 
-            const $option = $(this);
+        $noResult.hide();
 
-            const nom = normaliserTexte(
-                $option.attr('data-member-name')
-            );
+        $search.attr('aria-expanded', 'false');
 
-            const telephone = normaliserNumero(
-                $option.attr('data-member-phone')
-            );
+        state.rechercheTimer = setTimeout(function () {
 
-            const texteVisible = normaliserTexte(
-                $option.find('.community-member-details').text()
-            );
+            /*
+             * Vérifier que la saisie n'a pas changé.
+             */
 
-            const texteComplet = nom + ' ' + texteVisible;
-
-            const correspondNom = termes.length > 0 && termes.every(function (terme) {
-                return texteComplet.includes(terme);
-            });
-
-            const correspondTelephone =
-                rechercheNumero.length > 0 &&
-                telephone.includes(rechercheNumero);
-
-            const correspond = correspondNom || correspondTelephone;
-
-            $option.toggle(correspond);
-
-            if (correspond) {
-                resultats++;
+            if (
+                String($search.val() || '').trim() !==
+                state.derniereRecherche
+            ) {
+                return;
             }
 
-        });
+            effectuerRecherche($root);
 
-        $counter.text(
-            resultats + ' membre(s) trouvé(s)'
-        );
-
-        $noResult.toggle(resultats === 0);
+        }, DELAI_RECHERCHE);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | FERMER LES RÉSULTATS
+    |--------------------------------------------------------------------------
+    */
 
     function fermerResultats($root) {
 
         $root.find('[data-member-results]').hide();
+
         $root.find('[data-search-counter]').hide();
-        $root.find('[data-no-search-result]').hide();
 
         $root.find('[data-member-search]')
             .attr('aria-expanded', 'false');
@@ -331,17 +961,33 @@
 
     function effacerRecherche($root) {
 
+        const state = obtenirEtat($root);
+
         const $search = $root.find('[data-member-search]');
+
+        annulerRecherche($root);
+
+        state.derniereRecherche = '';
 
         $search.val('');
 
-        obtenirOptions($root).hide();
+        $root.find('[data-member-result-items]').empty();
 
-        fermerResultats($root);
+        $root.find('[data-member-results]').hide();
+
+        $root.find('[data-search-counter]').hide();
+
+        $root.find('[data-search-loading]').hide();
+
+        $root.find('[data-no-search-result]').hide();
+
+        $root.find('[data-search-minimum]').hide();
 
         $root.find('[data-clear-search]').hide();
 
-        $search.trigger('focus');
+        $search
+            .attr('aria-expanded', 'false')
+            .trigger('focus');
     }
 
     /*
@@ -354,11 +1000,18 @@
 
         const $input = $root.find('[data-invite-phone]');
 
-        const numero = String($input.val() || '')
+        const numero = String(
+            $input.val() || ''
+        )
             .trim()
             .replace(/[\s().-]/g, '');
 
-        // Format international : + suivi de 8 à 15 chiffres.
+        /*
+        |--------------------------------------------------------------------------
+        | VALIDATION DU FORMAT INTERNATIONAL
+        |--------------------------------------------------------------------------
+        */
+
         if (!/^\+[1-9]\d{7,14}$/.test(numero)) {
 
             afficherMessage(
@@ -373,44 +1026,26 @@
 
         const numeroNormalise = normaliserNumero(numero);
 
-        // Vérifier si le numéro appartient déjà à un compte.
-        let compteExiste = false;
+        /*
+        |--------------------------------------------------------------------------
+        | DOUBLONS DANS LES INVITATIONS EXTERNES
+        |--------------------------------------------------------------------------
+        */
 
-        obtenirOptions($root).each(function () {
-
-            const telephone = normaliserNumero(
-                $(this).attr('data-member-phone')
-            );
-
-            if (telephone && telephone === numeroNormalise) {
-                compteExiste = true;
-                return false;
-            }
-
-        });
-
-        if (compteExiste) {
-
-            afficherMessage(
-                'Ce numéro appartient déjà à un compte. Retrouvez cette personne dans la recherche des membres.',
-                'warning'
-            );
-
-            return;
-        }
-
-        // Vérifier les invitations externes déjà ajoutées.
         let invitationExiste = false;
 
         $root.find('.community-phone-chip').each(function () {
 
-            if (
-                normaliserNumero($(this).attr('data-phone')) === numeroNormalise
-            ) {
+            const existant = normaliserNumero(
+                $(this).attr('data-phone')
+            );
+
+            if (existant === numeroNormalise) {
+
                 invitationExiste = true;
+
                 return false;
             }
-
         });
 
         if (invitationExiste) {
@@ -420,46 +1055,99 @@
                 'warning'
             );
 
+            $input.trigger('focus');
+
             return;
         }
 
-        // Créer la pastille.
+        /*
+        |--------------------------------------------------------------------------
+        | DOUBLONS AVEC LES PARTICIPANTS SÉLECTIONNÉS
+        |--------------------------------------------------------------------------
+        */
+
+        const state = obtenirEtat($root);
+
+        const membreDejaSelectionne = Object.values(
+            state.participants
+        ).some(function (membre) {
+
+            return membre.telephone === numeroNormalise;
+        });
+
+        if (membreDejaSelectionne) {
+
+            afficherMessage(
+                'Cette personne est déjà sélectionnée parmi les participants.',
+                'warning'
+            );
+
+            $input.trigger('focus');
+
+            return;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | CRÉATION DE LA PASTILLE
+        |--------------------------------------------------------------------------
+        */
+
         const $chip = $('<div>', {
+
             class: 'community-phone-chip',
+
             'data-phone': numeroNormalise
         });
 
         $('<span>', {
+
             text: numero
+
         }).appendTo($chip);
 
+        /*
+         * Champ transmis au contrôleur.
+         */
+
         $('<input>', {
+
             type: 'hidden',
+
             name: 'telephones_invitation[]',
+
             value: numero
+
         }).appendTo($chip);
 
         const $remove = $('<button>', {
+
             type: 'button',
+
             'data-remove-phone': '',
+
             title: 'Retirer ce numéro',
+
             'aria-label': 'Retirer le numéro ' + numero
         });
 
         $('<i>', {
+
             class: 'fa fa-times'
+
         }).appendTo($remove);
 
         $chip.append($remove);
 
-        $root.find('[data-phone-invitations]').append($chip);
+        $root.find('[data-phone-invitations]')
+            .append($chip);
 
         $input.val('').trigger('focus');
     }
 
     /*
     |--------------------------------------------------------------------------
-    | INITIALISATION
+    | INITIALISATION DU COMPOSANT
     |--------------------------------------------------------------------------
     */
 
@@ -471,25 +1159,30 @@
 
         obtenirEtat($root);
 
-        // Synchroniser les éventuelles cases initialement cochées.
-        $root.find('[data-member-checkbox]:checked').each(function () {
-
-            ajouterParticipant(
-                $root,
-                $(this).closest('[data-member-option]')
-            );
-
-        });
-
         actualiserSelection($root);
 
-        // Initialiser le canal d'invitation.
+        /*
+         * Synchroniser le canal sélectionné.
+         */
+
         $root.find('.community-channel-option')
             .removeClass('selected');
 
-        $root.find('input[name="canal_invitation"]:checked')
+        $root.find(
+            'input[name="canal_invitation"]:checked'
+        )
             .closest('.community-channel-option')
             .addClass('selected');
+
+        /*
+         * Initialiser les éléments de recherche.
+         */
+
+        const terme = String(
+            $root.find('[data-member-search]').val() || ''
+        ).trim();
+
+        actualiserMinimumRecherche($root, terme);
     }
 
     function initialiserDans(conteneur) {
@@ -497,10 +1190,12 @@
         const $conteneur = $(conteneur);
 
         if ($conteneur.is(ROOT)) {
+
             initialiserComposant($conteneur[0]);
         }
 
         $conteneur.find(ROOT).each(function () {
+
             initialiserComposant(this);
         });
     }
@@ -513,19 +1208,29 @@
 
     $(document).off(NS);
 
-    // Recherche.
+    /*
+    |--------------------------------------------------------------------------
+    | RECHERCHE
+    |--------------------------------------------------------------------------
+    */
+
     $(document).on(
         'input' + NS,
         ROOT + ' [data-member-search]',
         function () {
 
-            const $root = $(this).closest(ROOT);
-
-            effectuerRecherche($root);
+            programmerRecherche(
+                $(this).closest(ROOT)
+            );
         }
     );
 
-    // Effacer la recherche.
+    /*
+    |--------------------------------------------------------------------------
+    | EFFACER LA RECHERCHE
+    |--------------------------------------------------------------------------
+    */
+
     $(document).on(
         'click' + NS,
         ROOT + ' [data-clear-search]',
@@ -533,31 +1238,59 @@
 
             event.preventDefault();
 
-            effacerRecherche($(this).closest(ROOT));
+            effacerRecherche(
+                $(this).closest(ROOT)
+            );
         }
     );
 
-    // Sélection ou désélection d'un membre.
+    /*
+    |--------------------------------------------------------------------------
+    | SÉLECTIONNER OU DÉSÉLECTIONNER UN MEMBRE
+    |--------------------------------------------------------------------------
+    */
+
     $(document).on(
         'change' + NS,
         ROOT + ' [data-member-checkbox]',
         function () {
 
             const $checkbox = $(this);
-            const $root = $checkbox.closest(ROOT);
-            const $option = $checkbox.closest('[data-member-option]');
 
-            const id = String($option.attr('data-member-id') || '');
+            const $root = $checkbox.closest(ROOT);
+
+            const $option = $checkbox.closest(
+                '[data-member-option]'
+            );
+
+            const id = String(
+                $option.attr('data-member-id') || ''
+            );
 
             if ($checkbox.is(':checked')) {
-                ajouterParticipant($root, $option);
+
+                ajouterParticipant($root, {
+
+                    id: id,
+
+                    nom: $option.attr('data-member-name'),
+
+                    telephone: $option.attr('data-member-phone')
+                });
+
             } else {
+
                 retirerParticipant($root, id);
             }
         }
     );
 
-    // Retirer un membre depuis sa pastille.
+    /*
+    |--------------------------------------------------------------------------
+    | RETIRER UN PARTICIPANT
+    |--------------------------------------------------------------------------
+    */
+
     $(document).on(
         'click' + NS,
         ROOT + ' [data-remove-member]',
@@ -566,13 +1299,20 @@
             event.preventDefault();
 
             const $root = $(this).closest(ROOT);
-            const id = $(this).attr('data-remove-member');
 
-            retirerParticipant($root, id);
+            retirerParticipant(
+                $root,
+                $(this).attr('data-remove-member')
+            );
         }
     );
 
-    // Tout désélectionner.
+    /*
+    |--------------------------------------------------------------------------
+    | TOUT DÉSÉLECTIONNER
+    |--------------------------------------------------------------------------
+    */
+
     $(document).on(
         'click' + NS,
         ROOT + ' [data-clear-selected]',
@@ -581,11 +1321,8 @@
             event.preventDefault();
 
             const $root = $(this).closest(ROOT);
-            const state = obtenirEtat($root);
 
-            Object.keys(state.participants).forEach(function (id) {
-                synchroniserOption($root, id, false);
-            });
+            const state = obtenirEtat($root);
 
             state.participants = Object.create(null);
 
@@ -593,7 +1330,12 @@
         }
     );
 
-    // Ajouter un numéro externe.
+    /*
+    |--------------------------------------------------------------------------
+    | AJOUTER UN NUMÉRO EXTERNE
+    |--------------------------------------------------------------------------
+    */
+
     $(document).on(
         'click' + NS,
         ROOT + ' [data-add-phone]',
@@ -607,7 +1349,12 @@
         }
     );
 
-    // Ajouter un numéro avec Entrée.
+    /*
+    |--------------------------------------------------------------------------
+    | AJOUTER UN NUMÉRO AVEC ENTRÉE
+    |--------------------------------------------------------------------------
+    */
+
     $(document).on(
         'keydown' + NS,
         ROOT + ' [data-invite-phone]',
@@ -623,7 +1370,12 @@
         }
     );
 
-    // Retirer un numéro externe.
+    /*
+    |--------------------------------------------------------------------------
+    | RETIRER UNE INVITATION TÉLÉPHONIQUE
+    |--------------------------------------------------------------------------
+    */
+
     $(document).on(
         'click' + NS,
         ROOT + ' [data-remove-phone]',
@@ -631,11 +1383,18 @@
 
             event.preventDefault();
 
-            $(this).closest('.community-phone-chip').remove();
+            $(this)
+                .closest('.community-phone-chip')
+                .remove();
         }
     );
 
-    // Canal d'invitation.
+    /*
+    |--------------------------------------------------------------------------
+    | CANAL D'INVITATION
+    |--------------------------------------------------------------------------
+    */
+
     $(document).on(
         'change' + NS,
         ROOT + ' input[name="canal_invitation"]',
@@ -652,21 +1411,23 @@
         }
     );
 
-    // Fermer la liste lorsqu'on clique à l'extérieur.
+    /*
+    |--------------------------------------------------------------------------
+    | FERMER LES RÉSULTATS EN CLIQUANT AILLEURS
+    |--------------------------------------------------------------------------
+    */
+
     $(document).on(
         'click' + NS,
         function (event) {
 
+            if ($(event.target).closest(ROOT).length) {
+                return;
+            }
+
             $(ROOT).each(function () {
 
-                const $root = $(this);
-
-                if (
-                    !$(event.target).closest(ROOT).length
-                ) {
-                    fermerResultats($root);
-                }
-
+                fermerResultats($(this));
             });
         }
     );
@@ -680,26 +1441,48 @@
     window.CommunityStep5 = {
 
         init: function (conteneur) {
+
             initialiserDans(conteneur || document);
         },
 
         refresh: function (conteneur) {
+
             initialiserDans(conteneur || document);
         },
 
         search: function (element) {
 
-            const $root = $(element).closest(ROOT);
+            const $element = $(element);
+
+            const $root = $element.closest(ROOT);
 
             if ($root.length) {
+
                 effectuerRecherche($root);
             }
-        }
+        },
 
+        clear: function (element) {
+
+            const $element = $(element);
+
+            const $root = $element.closest(ROOT);
+
+            if ($root.length) {
+
+                effacerRecherche($root);
+            }
+        }
     };
 
-    // Initialisation au chargement.
+    /*
+    |--------------------------------------------------------------------------
+    | INITIALISATION AU CHARGEMENT
+    |--------------------------------------------------------------------------
+    */
+
     $(function () {
+
         initialiserDans(document);
     });
 

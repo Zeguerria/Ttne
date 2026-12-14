@@ -1,6 +1,8 @@
+
 {{-- ==========================================================
      ÉTAPE 5 — PARTICIPANTS ET INVITATIONS
-     MULTI-SELECT AVEC RECHERCHE
+     MULTI-SELECT AVEC RECHERCHE AJAX
+     Recherche : NOM ET PRÉNOM UNIQUEMENT
 ========================================================== --}}
 
 <section class="steep-5" data-community-participants>
@@ -10,7 +12,7 @@
             <div class="row p-2">
 
                 {{-- ==================================================
-                     MULTI-SELECT : PARTICIPANTS
+                     1. MULTI-SELECT : PARTICIPANTS AVEC COMPTE
                 ================================================== --}}
                 <div class="col-md-12 mb-3">
 
@@ -23,164 +25,112 @@
                             </div>
 
                             <small>
-                                Recherchez les membres par nom, prénom ou téléphone
+                                Recherchez les membres par nom ou prénom.
                             </small>
                         </div>
 
-                       {{-- BARRE DE RECHERCHE --}}
-<div class="community-search-box">
+                        {{-- BARRE DE RECHERCHE --}}
+                        <div class="community-search-box">
 
-    <i class="fa fa-search"></i>
+                            <i class="fa fa-search"></i>
 
-    <input
-        type="search"
-        class="form-control community-search-input"
-        data-member-search
-        autocomplete="off"
-        placeholder="Rechercher par nom, prénom ou téléphone..."
-        aria-label="Rechercher un membre"
-        aria-expanded="false"
-    >
+                            <input
+                                type="search"
+                                class="form-control community-search-input"
+                                data-member-search
+                                data-search-url="{{ route('RechercheMembresCommunaute') }}"
+                                autocomplete="off"
+                                placeholder="Rechercher par nom ou prénom..."
+                                aria-label="Rechercher un membre par nom ou prénom"
+                                aria-controls="communityMemberResults"
+                                aria-expanded="false"
+                            >
 
-    <button
-        type="button"
-        class="community-search-clear"
-        data-clear-search
-        title="Effacer la recherche"
-        aria-label="Effacer la recherche"
-        style="display:none;"
-    >
-        <i class="fa fa-times"></i>
-    </button>
+                            <button
+                                type="button"
+                                class="community-search-clear"
+                                data-clear-search
+                                title="Effacer la recherche"
+                                aria-label="Effacer la recherche"
+                                style="display:none;"
+                            >
+                                <i class="fa fa-times"></i>
+                            </button>
 
-</div>
+                        </div>
 
-<div class="community-search-info">
-    <span>
-        <i class="fa fa-info-circle"></i>
-        Vous pouvez sélectionner plusieurs personnes.
-    </span>
+                        {{-- INFORMATIONS DE RECHERCHE --}}
+                        <div class="community-search-info">
 
-    <span data-search-counter style="display:none;"></span>
-</div>
-
-{{-- LISTE DÉROULANTE DES RÉSULTATS AJAX --}}
-<div
-    class="community-member-list"
-    data-member-results
-    style="display:none;"
->
-
-    <div class="community-search-loading" data-search-loading style="display:none;">
-        <i class="fa fa-spinner fa-spin"></i>
-        Recherche des membres...
-    </div>
-
-    <div data-member-result-items></div>
-
-    <div class="community-no-result" data-no-search-result style="display:none;">
-        <i class="fa fa-search"></i>
-        <p>Aucun membre ne correspond à votre recherche.</p>
-    </div>
-
-</div>
-
-                        {{-- <div class="community-search-info">
                             <span>
                                 <i class="fa fa-info-circle"></i>
                                 Vous pouvez sélectionner plusieurs personnes.
                             </span>
 
-                            <span data-search-counter style="display:none;"></span>
-                        </div> --}}
+                            <span
+                                data-search-counter
+                                style="display:none;"
+                            ></span>
 
-                        {{-- LISTE DÉROULANTE DES RÉSULTATS --}}
+                        </div>
+
+                        {{-- MESSAGE : MINIMUM 2 CARACTÈRES --}}
+                        <div
+                            class="community-search-minimum"
+                            data-search-minimum
+                            style="display:none;"
+                        >
+                            <i class="fa fa-info-circle"></i>
+                            Saisissez au moins 2 caractères pour lancer la recherche.
+                        </div>
+
+                        {{-- RÉSULTATS AJAX --}}
                         <div
                             class="community-member-list"
+                            id="communityMemberResults"
                             data-member-results
                             style="display:none;"
                         >
 
-                            @forelse($membresInvitables ?? [] as $membre)
+                            {{-- Chargement --}}
+                            <div
+                                class="community-search-loading"
+                                data-search-loading
+                                style="display:none;"
+                                aria-live="polite"
+                            >
+                                <i class="fa fa-spinner fa-spin"></i>
+                                Recherche des membres...
+                            </div>
 
-                                <label
-                                    class="community-member-option"
-                                    data-member-option
-                                    data-member-id="{{ $membre->id }}"
-                                    data-member-name="{{ trim(($membre->prenom ?? '') . ' ' . ($membre->name ?? '')) }}"
-                                    data-member-phone="{{ $membre->telephone ?? '' }}"
-                                    style="display:none;"
-                                >
+                            {{-- Résultats injectés par JavaScript --}}
+                            <div
+                                data-member-result-items
+                                aria-live="polite"
+                            ></div>
 
-                                    <span class="community-member-check">
-                                        <input
-                                            type="checkbox"
-                                            data-member-checkbox
-                                            value="{{ $membre->id }}"
-                                            aria-label="Sélectionner {{ $membre->prenom }} {{ $membre->name }}"
-                                        >
-
-                                        <span class="custom-check">
-                                            <i class="fa fa-check"></i>
-                                        </span>
-                                    </span>
-
-                                    <span class="community-member-avatar">
-
-                                        @if(!empty($membre->photo))
-                                            <img
-                                                src="{{ asset('storage/' . $membre->photo) }}"
-                                                alt="Photo de {{ $membre->prenom }} {{ $membre->name }}"
-                                            >
-                                        @else
-                                            <i class="fa fa-user"></i>
-                                        @endif
-
-                                    </span>
-
-                                    <span class="community-member-details">
-                                        <strong>
-                                            {{ $membre->prenom }} {{ $membre->name }}
-                                        </strong>
-
-                                        <small>
-                                            <i class="fa fa-phone"></i>
-                                            {{ $membre->telephone ?? 'Aucun numéro renseigné' }}
-                                        </small>
-                                    </span>
-
-                                    <span class="community-member-status">
-                                        <i class="fa fa-check"></i>
-                                        Sélectionné
-                                    </span>
-
-                                </label>
-
-                            @empty
-
-                                <div class="community-no-result">
-                                    <i class="fa fa-users"></i>
-                                    <p>Aucun membre disponible.</p>
-                                </div>
-
-                            @endforelse
-
-                            {{-- AUCUN RÉSULTAT --}}
+                            {{-- Aucun résultat --}}
                             <div
                                 class="community-no-result"
                                 data-no-search-result
                                 style="display:none;"
                             >
                                 <i class="fa fa-search"></i>
-                                <p>Aucun membre ne correspond à votre recherche.</p>
+
+                                <p>
+                                    Aucun membre ne correspond à votre recherche.
+                                </p>
                             </div>
 
                         </div>
 
-                        {{-- PARTICIPANTS SÉLECTIONNÉS --}}
+                        {{-- ==================================================
+                             PARTICIPANTS SÉLECTIONNÉS
+                        ================================================== --}}
                         <div class="community-selection-panel">
 
                             <div class="community-selection-header">
+
                                 <div>
                                     <i class="fa fa-user-plus"></i>
                                     <strong>Participants sélectionnés</strong>
@@ -190,12 +140,13 @@
                                     <b data-selected-count>0</b>
                                     membre(s)
                                 </span>
+
                             </div>
 
-                            {{-- Champs cachés générés par JavaScript --}}
+                            {{-- CHAMPS CACHÉS GÉNÉRÉS PAR JAVASCRIPT --}}
                             <div data-selected-inputs></div>
 
-                            {{-- Pastilles des membres sélectionnés --}}
+                            {{-- AFFICHAGE DES MEMBRES SÉLECTIONNÉS --}}
                             <div
                                 class="community-selected-members"
                                 data-selected-display
@@ -206,6 +157,7 @@
                             </div>
 
                             <div class="community-selection-actions">
+
                                 <small>
                                     <i class="fa fa-info-circle"></i>
                                     Chaque membre ne peut être ajouté qu'une seule fois.
@@ -219,16 +171,19 @@
                                     <i class="fa fa-trash"></i>
                                     Tout désélectionner
                                 </button>
+
                             </div>
 
                         </div>
 
                     </div>
+
                 </div>
 
 
                 {{-- ==================================================
-                     INVITATION PAR TÉLÉPHONE
+                     2. INVITATION PAR TÉLÉPHONE
+                     PERSONNES SANS COMPTE
                 ================================================== --}}
                 <div class="col-md-12 mb-3">
 
@@ -244,6 +199,7 @@
                         <div class="community-phone-add">
 
                             <div class="futureInput">
+
                                 <i class="fa fa-phone inputIcon"></i>
 
                                 <input
@@ -252,7 +208,9 @@
                                     data-invite-phone
                                     autocomplete="tel"
                                     placeholder="Ex : +241 07 00 00 00"
+                                    aria-label="Numéro de téléphone de la personne à inviter"
                                 >
+
                             </div>
 
                             <button
@@ -271,17 +229,19 @@
                             l'accepter avant de rejoindre le groupe.
                         </small>
 
+                        {{-- LISTE DES INVITATIONS EXTERNES --}}
                         <div
                             class="community-phone-list"
                             data-phone-invitations
                         ></div>
 
                     </div>
+
                 </div>
 
 
                 {{-- ==================================================
-                     CANAL D'INVITATION
+                     3. CANAL DE GESTION DES INVITATIONS
                 ================================================== --}}
                 <div class="col-md-12">
 
@@ -304,21 +264,24 @@
                             >
 
                             <span class="community-channel-content">
+
                                 <i class="fa fa-cogs"></i>
 
                                 <span>
                                     <strong>Automatique</strong>
 
                                     <small>
-                                        Enregistrement de l'invitation dans le système.
-                                        Aucun SMS ou WhatsApp n'est envoyé pour le moment.
+                                        L'invitation est enregistrée dans le système.
+                                        Aucun SMS ou message WhatsApp n'est envoyé pour le moment.
                                     </small>
                                 </span>
+
                             </span>
 
                         </label>
 
                     </div>
+
                 </div>
 
             </div>
@@ -327,6 +290,11 @@
 
 </section>
 
-{{-- CSS ET JAVASCRIPT PROPRES À L'ÉTAPE 5 --}}
-@include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.cssstep5')
-@include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.jsstep5')
+
+{{-- ==========================================================
+     CSS ET JAVASCRIPT PROPRES À L'ÉTAPE 5
+========================================================== --}}
+
+{{-- @include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.cssstep5')
+
+@include('dependances.templates.admins.gestions.communautes.groupes._groupes.modalcreations.jsstep5') --}}
