@@ -289,7 +289,7 @@
     </div>
 
 </section>
-
+{{-- Une erreur est survenue lors de la création du groupe. Consultez les journaux pour plus de détails. --}}
 
 {{-- ==========================================================
      CSS ET JAVASCRIPT PROPRES À L'ÉTAPE 5
