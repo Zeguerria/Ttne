@@ -675,7 +675,128 @@ class GroupeController extends Controller
          */
 
 
+public function indexProfilUtilisateur()
+        {
+            $user = Auth::user();
 
+            if (!$user || $user->supprimer) {
+                abort(403, 'Accès non autorisé.');
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | PROFIL CONNECTÉ
+            |--------------------------------------------------------------------------
+            */
+
+            $profilConnecte = $user->profil;
+
+            if (!$profilConnecte) {
+                abort(403, 'Aucun profil associé à cet utilisateur.');
+            }
+
+            if (!$profilConnecte->is_active || $profilConnecte->supprimer) {
+                abort(403, 'Votre profil est désactivé.');
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | DONNÉES DE LA VUE
+            |--------------------------------------------------------------------------
+            */
+
+            $data = [];
+
+            $data['user'] = $user;
+            $data['profilConnecte'] = $profilConnecte;
+            $data['groupIcons'] = $this->obtenirIconesGroupe();
+
+            /*
+            |--------------------------------------------------------------------------
+            | PÉRIODICITÉS ACTIVES
+            |--------------------------------------------------------------------------
+            */
+
+            $data['periodicites'] = Periodicite::where('active', true)
+                ->where('supprimer', 0)
+                ->orderBy('nom')
+                ->get();
+
+            /*
+            |--------------------------------------------------------------------------
+            | UTILISATEURS POUVANT ÊTRE CRÉATEURS
+            |--------------------------------------------------------------------------
+            */
+
+            $data['userCreateur'] = User::where('supprimer', 0)
+                ->whereHas('profil', function ($query) {
+                    $query->where('code', '!=', 'SIMPLE-UTILISATEUR')
+                        ->where('is_active', 1)
+                        ->where('supprimer', 0);
+                })
+                ->with('profil')
+                ->orderBy('name')
+                ->get();
+
+            /*
+            |--------------------------------------------------------------------------
+            | MODES DE DISTRIBUTION
+            |--------------------------------------------------------------------------
+            */
+
+            $data['modesDistribution'] = Parametre::where('type_parametre_id', 4)
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
+                ->orderBy('id')
+                ->get();
+
+            /*
+            |--------------------------------------------------------------------------
+            | MODES DE VALIDATION DES MEMBRES
+            |--------------------------------------------------------------------------
+            */
+
+            $data['validationsMembre'] = Parametre::where('type_parametre_id', 5)
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
+                ->orderBy('id')
+                ->get();
+
+            /*
+            |--------------------------------------------------------------------------
+            | VISIBILITÉS DES GROUPES
+            |--------------------------------------------------------------------------
+            */
+
+            $data['visibilites'] = Parametre::where('type_parametre_id', 6)
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
+                ->orderBy('id')
+                ->get();
+
+            /*
+            |--------------------------------------------------------------------------
+            | STATUTS DES GROUPES
+            |--------------------------------------------------------------------------
+            */
+
+            $data['statutsGroupe'] = Parametre::where('type_parametre_id', 7)
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
+                ->orderBy('id')
+                ->get();
+
+            /*
+            |--------------------------------------------------------------------------
+            | AFFICHAGE
+            |--------------------------------------------------------------------------
+            */
+
+            return view(
+                'dependances.templates.admins.gestions.communautes.profils.profil',
+                $data
+            );
+        }
 
         public function indexCommunaute()
         {
@@ -943,6 +1064,7 @@ class GroupeController extends Controller
 
 
 
+
 public function storeUtilisateur(Request $request)
 {
     try {
@@ -1141,15 +1263,15 @@ public function storeUtilisateur(Request $request)
             'success'
         );
 
-    }
+        return back();
 
-    /*
-    |--------------------------------------------------------------------------
-    | 4. ERREURS DE VALIDATION
-    |--------------------------------------------------------------------------
-    */
+    } catch (\Illuminate\Validation\ValidationException $e) {
 
-    catch (\Illuminate\Validation\ValidationException $e) {
+        /*
+        |--------------------------------------------------------------------------
+        | 4. ERREURS DE VALIDATION
+        |--------------------------------------------------------------------------
+        */
 
         $message = collect($e->errors())->flatten()->first();
 
@@ -1162,23 +1284,43 @@ public function storeUtilisateur(Request $request)
             ->withErrors($e->errors())
             ->withInput();
 
-    }
+    } catch (\Throwable $e) {
 
-    /*
-    |--------------------------------------------------------------------------
-    | 5. AUTRES ERREURS
-    |--------------------------------------------------------------------------
-    */
+        /*
+        |--------------------------------------------------------------------------
+        | 5. RÉCUPÉRATION DE L'ERREUR D'ORIGINE
+        |--------------------------------------------------------------------------
+        */
 
-    catch (\Throwable $e) {
+        $exceptionOrigine = $e;
+
+        while ($exceptionOrigine->getPrevious()) {
+            $exceptionOrigine = $exceptionOrigine->getPrevious();
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | 6. JOURNALISATION
+        |--------------------------------------------------------------------------
+        */
 
         \Illuminate\Support\Facades\Log::error(
             'ERREUR CRÉATION GROUPE COMMUNAUTAIRE',
             [
                 'message' => $e->getMessage(),
+
                 'exception' => get_class($e),
-                'fichier' => $e->getFile(),
-                'ligne' => $e->getLine(),
+
+                'message_origine' => $exceptionOrigine->getMessage(),
+
+                'exception_origine' => get_class($exceptionOrigine),
+
+                'fichier_origine' => $exceptionOrigine->getFile(),
+
+                'ligne_origine' => $exceptionOrigine->getLine(),
+
+                'trace' => $exceptionOrigine->getTraceAsString(),
+
                 'user_id' => \Illuminate\Support\Facades\Auth::id(),
             ]
         );
@@ -1188,16 +1330,10 @@ public function storeUtilisateur(Request $request)
             'error'
         );
 
+        return back()->withInput();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | 6. RETOUR
-    |--------------------------------------------------------------------------
-    */
-
-    return back()->withInput();
 }
+
 
 
 
