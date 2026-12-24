@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
          $this->call(TypeParametreSeeder::class);
+         $this->call(CategorieNotificationSeeder::class);
         $this->call(ParametreSeeder::class);
         $this->call(ProfilSeeder::class);
         $this->call(PeriodiciteSeeder::class);

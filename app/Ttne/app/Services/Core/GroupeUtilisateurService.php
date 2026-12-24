@@ -9,6 +9,7 @@ use App\Models\RoleGroupe;
 use App\Models\Parametre;
 use App\Models\User;
 use App\Services\Core\HistoriqueService;
+use App\Services\Core\NotificationUtilisateurService;
 
 use Exception;
 use Throwable;
@@ -523,8 +524,22 @@ class GroupeUtilisateurService
             |--------------------------------------------------------------------------
             */
 
+
+            /*
+            |--------------------------------------------------------------------------
+            | 11. INVITATIONS DES UTILISATEURS POSSÉDANT UN COMPTE
+            |--------------------------------------------------------------------------
+            */
+
             foreach ($utilisateursInvites as $utilisateur) {
-                GroupeInvitation::create([
+
+                /*
+                |--------------------------------------------------------------------------
+                | 11.1. CRÉATION DE L'INVITATION
+                |--------------------------------------------------------------------------
+                */
+
+                $invitation = GroupeInvitation::create([
                     'groupe_id' => $groupe->id,
                     'utilisateur_id' => $utilisateur->id,
                     'telephone' => null,
@@ -542,7 +557,42 @@ class GroupeUtilisateurService
 
                     'supprimer' => 0,
                 ]);
+
+                /*
+                |--------------------------------------------------------------------------
+                | 11.2. NOTIFICATION DU MEMBRE INVITÉ
+                |--------------------------------------------------------------------------
+                |
+                | La notification est créée dans la même transaction
+                | que le groupe et l'invitation.
+                |
+                */
+
+                app(NotificationUtilisateurService::class)->creerPourUtilisateur(
+                    (int) $utilisateur->id,
+                    'INVITATION',
+                    'INVITATION_GROUPE',
+                    'Nouvelle invitation à un groupe',
+                    $createur->prenom . ' ' . $createur->name
+                        . ' vous invite à rejoindre le groupe « '
+                        . $groupe->nom . ' ».',
+
+                    [
+                        'donnees' => [
+                            'type' => 'INVITATION_GROUPE',
+                            'groupe_id' => $groupe->id,
+                            'invitation_id' => $invitation->id,
+                            'createur_id' => $createurId,
+                            'createur_nom' => trim(
+                                $createur->prenom . ' ' . $createur->name
+                            ),
+                        ],
+
+                        'lien' => null,
+                    ]
+                );
             }
+
 
             /*
             |--------------------------------------------------------------------------

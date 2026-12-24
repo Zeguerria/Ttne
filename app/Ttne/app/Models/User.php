@@ -225,4 +225,21 @@ class User extends Authenticatable
             'invite_par'
         );
     }
+
+
+/*
+|--------------------------------------------------------------------------
+| NOTIFICATIONS
+|--------------------------------------------------------------------------
+*/
+
+public function notifications()
+{
+    return $this->hasMany(
+        NotificationUtilisateur::class,
+        'user_id',
+        'id'
+    );
+}
+
 }

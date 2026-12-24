@@ -3,6 +3,7 @@
 use App\Http\Controllers\CorbeilleController;
 use App\Http\Controllers\GroupeController;
 use App\Http\Controllers\HabilitationController;
+use App\Http\Controllers\NotificationUtilisateurController;
 use App\Http\Controllers\ParametreController;
 use App\Http\Controllers\PeriodiciteController;
 use App\Http\Controllers\PieceController;
@@ -206,6 +207,63 @@ Route::get('Admin/Communaute/Profil/Utilisateur','App\Http\Controllers\GroupeCon
         //USER FIN
 
 
+/*
+|--------------------------------------------------------------------------
+| NOTIFICATIONS UTILISATEUR DEBUT
+|--------------------------------------------------------------------------
+*/
+
+// CHEMIN DES PAGES DEBUT
+
+Route::get(
+    'Notifications/Utilisateur',
+    [NotificationUtilisateurController::class, 'index']
+)->name('NTF-UTIL');
+
+// CHEMIN DES PAGES FIN
+
+
+// AUTRES FONCTIONS DEBUT
+
+// Actualiser les notifications (AJAX)
+Route::get(
+    'Notifications/Utilisateur/Actualiser',
+    [NotificationUtilisateurController::class, 'actualiser']
+)->name('NTF-UTIL-ACTUALISER');
+
+// Marquer toutes les notifications comme lues
+Route::post(
+    'Notifications/Utilisateur/Tout-Lire',
+    [NotificationUtilisateurController::class, 'marquerToutesCommeLues']
+)->name('NTF-UTIL-TOUT-LIRE');
+
+// AUTRES FONCTIONS FIN
+
+
+// FONCTIONS DEBUT
+
+// Marquer une notification comme lue
+Route::post(
+    'Notifications/Utilisateur/Lire/{notification}',
+    [NotificationUtilisateurController::class, 'marquerCommeLue']
+)->name('NTF-UTIL-LIRE');
+
+// Supprimer une notification
+Route::post(
+    'Notifications/Utilisateur/Corbeille/{notification}',
+    [NotificationUtilisateurController::class, 'destroy']
+)->name('NTF-UTIL-CORBEILLE');
+
+// FONCTIONS FIN
+
+/*
+|--------------------------------------------------------------------------
+| NOTIFICATIONS UTILISATEUR FIN
+|--------------------------------------------------------------------------
+*/
+
+
+
 
 
 // CORBEILLE DEBUT
@@ -221,6 +279,9 @@ Route::get('Admin/Communaute/Profil/Utilisateur','App\Http\Controllers\GroupeCon
 
     // ROUTE FIN
 // CORBEILLE FIN
+
+
+
 
 Route::middleware([
     'auth:sanctum',
