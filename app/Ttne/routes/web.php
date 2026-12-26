@@ -9,6 +9,7 @@ use App\Http\Controllers\PeriodiciteController;
 use App\Http\Controllers\PieceController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RoleGroupeController;
+use App\Http\Controllers\GroupeInvitationController;
 use App\Http\Controllers\TypeParametreController;
 use App\Http\Controllers\UserController;
 use App\Models\Historique;
@@ -123,9 +124,9 @@ Route::get('Admin/Communaute/Profil/Utilisateur','App\Http\Controllers\GroupeCon
                 // ==========================================================
 
                 Route::get(
-    'Admin/Communaute/RechercheMembres',
-    [GroupeController::class, 'rechercherMembres']
-)->name('RechercheMembresCommunaute');
+                    'Admin/Communaute/RechercheMembres',
+                    [GroupeController::class, 'rechercherMembres']
+                )->name('RechercheMembresCommunaute');
             //AUTRES FUNCTION FIN
             //FONCTIONS DEBUT
                 Route::post('AjouterGroupe', [GroupeController::class, 'store'])->name('AjouterGroupe');
@@ -255,6 +256,20 @@ Route::post(
 )->name('NTF-UTIL-CORBEILLE');
 
 // FONCTIONS FIN
+
+        // ==========================================================
+        // GROUPE — GESTION DES INVITATIONS
+        // ==========================================================
+
+        Route::post(
+            'Admin/Communaute/Invitation/Accepter/{token}',
+            [GroupeInvitationController::class, 'accepter']
+        )->name('AccepterInvitationGroupe');
+
+        Route::post(
+            'Admin/Communaute/Invitation/Refuser/{token}',
+            [GroupeInvitationController::class, 'refuser']
+        )->name('RefuserInvitationGroupe');
 
 /*
 |--------------------------------------------------------------------------

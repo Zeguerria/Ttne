@@ -6,6 +6,7 @@ use App\Models\Groupe;
 use App\Models\Historique;
 use App\Models\Parametre;
 use App\Models\Periodicite;
+use App\Models\GroupeInvitation;
 use App\Models\User;
 use App\Services\Core\GroupeService;
 use App\Services\Core\GroupeUtilisateurService;
@@ -675,128 +676,179 @@ class GroupeController extends Controller
          */
 
 
+
+
 public function indexProfilUtilisateur()
-        {
-            $user = Auth::user();
+{
+    $user = Auth::user();
 
-            if (!$user || $user->supprimer) {
-                abort(403, 'Accès non autorisé.');
-            }
+    if (!$user || $user->supprimer) {
+        abort(403, 'Accès non autorisé.');
+    }
 
-            /*
-            |--------------------------------------------------------------------------
-            | PROFIL CONNECTÉ
-            |--------------------------------------------------------------------------
-            */
+    /*
+    |--------------------------------------------------------------------------
+    | PROFIL CONNECTÉ
+    |--------------------------------------------------------------------------
+    */
 
-            $profilConnecte = $user->profil;
+    $profilConnecte = $user->profil;
 
-            if (!$profilConnecte) {
-                abort(403, 'Aucun profil associé à cet utilisateur.');
-            }
+    if (!$profilConnecte) {
+        abort(403, 'Aucun profil associé à cet utilisateur.');
+    }
 
-            if (!$profilConnecte->is_active || $profilConnecte->supprimer) {
-                abort(403, 'Votre profil est désactivé.');
-            }
+    if (!$profilConnecte->is_active || $profilConnecte->supprimer) {
+        abort(403, 'Votre profil est désactivé.');
+    }
 
-            /*
-            |--------------------------------------------------------------------------
-            | DONNÉES DE LA VUE
-            |--------------------------------------------------------------------------
-            */
+    /*
+    |--------------------------------------------------------------------------
+    | INITIALISATION DES DONNÉES
+    |--------------------------------------------------------------------------
+    */
 
-            $data = [];
+    $data = [];
 
-            $data['user'] = $user;
-            $data['profilConnecte'] = $profilConnecte;
-            $data['groupIcons'] = $this->obtenirIconesGroupe();
+    $data['user'] = $user;
+    $data['profileUser'] = $user;
+    $data['profilConnecte'] = $profilConnecte;
 
-            /*
-            |--------------------------------------------------------------------------
-            | PÉRIODICITÉS ACTIVES
-            |--------------------------------------------------------------------------
-            */
+    $data['profileFullName'] = trim(
+        ($user->prenom ?? '') . ' ' . ($user->name ?? '')
+    );
 
-            $data['periodicites'] = Periodicite::where('active', true)
+    $data['profileInitials'] = mb_strtoupper(
+        mb_substr($user->prenom ?? '', 0, 1) .
+        mb_substr($user->name ?? '', 0, 1)
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | INVITATIONS DE GROUPE REÇUES
+    |--------------------------------------------------------------------------
+    */
+
+    $invitationsQuery = GroupeInvitation::where('utilisateur_id', $user->id)
+        ->where('supprimer', 0)
+        ->whereHas('statut', function ($query) {
+            $query->where('code', 'S-GI-ATTENTE')
                 ->where('supprimer', 0)
-                ->orderBy('nom')
-                ->get();
+                ->where('is_active', 1);
+        })
+        ->where(function ($query) {
+            $query->whereNull('date_expiration')
+                ->orWhere('date_expiration', '>=', now());
+        });
 
-            /*
-            |--------------------------------------------------------------------------
-            | UTILISATEURS POUVANT ÊTRE CRÉATEURS
-            |--------------------------------------------------------------------------
-            */
+    // Nombre réel d'invitations en attente.
+    $data['nombreInvitations'] = (clone $invitationsQuery)->count();
 
-            $data['userCreateur'] = User::where('supprimer', 0)
-                ->whereHas('profil', function ($query) {
-                    $query->where('code', '!=', 'SIMPLE-UTILISATEUR')
-                        ->where('is_active', 1)
-                        ->where('supprimer', 0);
-                })
-                ->with('profil')
-                ->orderBy('name')
-                ->get();
+    // Récupération des invitations pour l'affichage.
+    $data['invitationsRecues'] = $invitationsQuery
+        ->with([
+            'groupe',
+            'invitant',
+            'statut',
+        ])
+        ->orderByDesc('date_envoi')
+        ->get();
 
-            /*
-            |--------------------------------------------------------------------------
-            | MODES DE DISTRIBUTION
-            |--------------------------------------------------------------------------
-            */
+    /*
+    |--------------------------------------------------------------------------
+    | ICÔNES
+    |--------------------------------------------------------------------------
+    */
 
-            $data['modesDistribution'] = Parametre::where('type_parametre_id', 4)
-                ->where('supprimer', 0)
+    $data['groupIcons'] = $this->obtenirIconesGroupe();
+
+    /*
+    |--------------------------------------------------------------------------
+    | PÉRIODICITÉS ACTIVES
+    |--------------------------------------------------------------------------
+    */
+
+    $data['periodicites'] = Periodicite::where('active', true)
+        ->where('supprimer', 0)
+        ->orderBy('nom')
+        ->get();
+
+    /*
+    |--------------------------------------------------------------------------
+    | UTILISATEURS POUVANT ÊTRE CRÉATEURS
+    |--------------------------------------------------------------------------
+    */
+
+    $data['userCreateur'] = User::where('supprimer', 0)
+        ->whereHas('profil', function ($query) {
+            $query->where('code', '!=', 'SIMPLE-UTILISATEUR')
                 ->where('is_active', 1)
-                ->orderBy('id')
-                ->get();
+                ->where('supprimer', 0);
+        })
+        ->with('profil')
+        ->orderBy('name')
+        ->get();
 
-            /*
-            |--------------------------------------------------------------------------
-            | MODES DE VALIDATION DES MEMBRES
-            |--------------------------------------------------------------------------
-            */
+    /*
+    |--------------------------------------------------------------------------
+    | MODES DE DISTRIBUTION
+    |--------------------------------------------------------------------------
+    */
 
-            $data['validationsMembre'] = Parametre::where('type_parametre_id', 5)
-                ->where('supprimer', 0)
-                ->where('is_active', 1)
-                ->orderBy('id')
-                ->get();
+    $data['modesDistribution'] = Parametre::where('type_parametre_id', 4)
+        ->where('supprimer', 0)
+        ->where('is_active', 1)
+        ->orderBy('id')
+        ->get();
 
-            /*
-            |--------------------------------------------------------------------------
-            | VISIBILITÉS DES GROUPES
-            |--------------------------------------------------------------------------
-            */
+    /*
+    |--------------------------------------------------------------------------
+    | MODES DE VALIDATION DES MEMBRES
+    |--------------------------------------------------------------------------
+    */
 
-            $data['visibilites'] = Parametre::where('type_parametre_id', 6)
-                ->where('supprimer', 0)
-                ->where('is_active', 1)
-                ->orderBy('id')
-                ->get();
+    $data['validationsMembre'] = Parametre::where('type_parametre_id', 5)
+        ->where('supprimer', 0)
+        ->where('is_active', 1)
+        ->orderBy('id')
+        ->get();
 
-            /*
-            |--------------------------------------------------------------------------
-            | STATUTS DES GROUPES
-            |--------------------------------------------------------------------------
-            */
+    /*
+    |--------------------------------------------------------------------------
+    | VISIBILITÉS DES GROUPES
+    |--------------------------------------------------------------------------
+    */
 
-            $data['statutsGroupe'] = Parametre::where('type_parametre_id', 7)
-                ->where('supprimer', 0)
-                ->where('is_active', 1)
-                ->orderBy('id')
-                ->get();
+    $data['visibilites'] = Parametre::where('type_parametre_id', 6)
+        ->where('supprimer', 0)
+        ->where('is_active', 1)
+        ->orderBy('id')
+        ->get();
 
-            /*
-            |--------------------------------------------------------------------------
-            | AFFICHAGE
-            |--------------------------------------------------------------------------
-            */
+    /*
+    |--------------------------------------------------------------------------
+    | STATUTS DES GROUPES
+    |--------------------------------------------------------------------------
+    */
 
-            return view(
-                'dependances.templates.admins.gestions.communautes.profils.profil',
-                $data
-            );
-        }
+    $data['statutsGroupe'] = Parametre::where('type_parametre_id', 7)
+        ->where('supprimer', 0)
+        ->where('is_active', 1)
+        ->orderBy('id')
+        ->get();
+
+    /*
+    |--------------------------------------------------------------------------
+    | AFFICHAGE
+    |--------------------------------------------------------------------------
+    */
+
+    return view(
+        'dependances.templates.admins.gestions.communautes.profils.profil',
+        $data
+    );
+}
+
 
         public function indexCommunaute()
         {
