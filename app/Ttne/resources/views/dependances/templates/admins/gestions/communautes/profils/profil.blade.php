@@ -1931,1146 +1931,1497 @@
 
 @section('corps')
 
-@php
-    /*
-    |--------------------------------------------------------------------------
-    | UTILISATEUR CONNECTÉ
-    |--------------------------------------------------------------------------
-    */
+    @php
+        /*
+        |--------------------------------------------------------------------------
+        | UTILISATEUR CONNECTÉ
+        |--------------------------------------------------------------------------
+        */
 
-    $profileUser = $profileUser ?? $user ?? auth()->user();
+        $profileUser = $profileUser ?? $user ?? auth()->user();
 
-    $profileFullName = $profileFullName ?? trim(
-        ($profileUser->prenom ?? '') . ' ' . ($profileUser->name ?? '')
-    );
+        $profileFullName = $profileFullName ?? trim(
+            ($profileUser->prenom ?? '') . ' ' . ($profileUser->name ?? '')
+        );
 
-    $profileInitials = $profileInitials ?? mb_strtoupper(
-        mb_substr($profileUser->prenom ?? 'U', 0, 1) .
-        mb_substr($profileUser->name ?? '', 0, 1)
-    );
+        $profileInitials = $profileInitials ?? mb_strtoupper(
+            mb_substr($profileUser->prenom ?? 'U', 0, 1) .
+            mb_substr($profileUser->name ?? '', 0, 1)
+        );
 
-    /*
-    |--------------------------------------------------------------------------
-    | INVITATIONS REÇUES
-    |--------------------------------------------------------------------------
-    */
+        /*
+        |--------------------------------------------------------------------------
+        | INVITATIONS REÇUES
+        |--------------------------------------------------------------------------
+        */
 
-    $invitationsRecues = $invitationsRecues ?? collect();
+        $invitationsRecues = $invitationsRecues ?? collect();
 
-    $nombreInvitations = $nombreInvitations ?? $invitationsRecues->count();
-@endphp
+        $nombreInvitations = (int) ($nombreInvitations ?? $invitationsRecues->count());
 
-<div class="profile-page">
-<div class="profile-container">
+        /*
+        |--------------------------------------------------------------------------
+        | PREMIÈRE INVITATION DISPONIBLE
+        |--------------------------------------------------------------------------
+        */
 
-    {{-- ======================================================
-         EN-TÊTE GÉNÉRAL
-    ====================================================== --}}
-    <div class="profile-hero">
-        <div>
-            <div class="profile-eyebrow">TTNE / ESPACE PERSONNEL</div>
-            <h2>Mon espace communautaire</h2>
-            <p>
-                Votre identité, vos tontines, vos échanges et vos activités
-                réunis dans un seul espace.
-            </p>
-        </div>
+        $premiereInvitation = $invitationsRecues->first();
 
-        <div class="profile-hero-actions">
-            <button type="button" class="p-btn" data-open-view="profile-identity">
-                <i class="fa fa-user"></i> Mon profil
-            </button>
+    @endphp
 
-            <button type="button" class="p-btn p-btn-primary" data-open-view="profile-groups">
-                <i class="fa fa-users"></i> Mes tontines
-            </button>
-        </div>
-    </div>
+    <div class="profile-page">
+        <div class="profile-container">
 
-    {{-- ======================================================
-         IDENTITÉ ET INDICATEURS
-    ====================================================== --}}
-    <div class="profile-top-grid">
+            {{-- ======================================================
+                EN-TÊTE GÉNÉRAL
+            ====================================================== --}}
+            <div class="profile-hero">
+                <div>
+                    <div class="profile-eyebrow">TTNE / ESPACE PERSONNEL</div>
+                    <h2>Mon espace communautaire</h2>
+                    <p>
+                        Votre identité, vos tontines, vos échanges et vos activités
+                        réunis dans un seul espace.
+                    </p>
+                </div>
 
-        <div class="p-card profile-user-card">
-            <div class="p-avatar">
-                @if(!empty($profileUser->photo))
-                    <img src="{{ asset('storage/' . $profileUser->photo) }}" alt="Photo">
-                @else
-                    {{ $profileInitials }}
-                @endif
+                <div class="profile-hero-actions">
+                    <button type="button" class="p-btn" data-open-view="profile-identity">
+                        <i class="fa fa-user"></i> Mon profil
+                    </button>
+
+                    <button type="button" class="p-btn p-btn-primary" data-open-view="profile-groups">
+                        <i class="fa fa-users"></i> Mes tontines
+                    </button>
+                </div>
             </div>
 
-            <div>
-                <h3>{{ $profileFullName ?: 'Utilisateur' }}</h3>
-                <p>{{ $profileUser->email ?? 'Adresse e-mail non renseignée' }}</p>
-                <span class="p-online">COMPTE CONNECTÉ</span>
+            {{-- ======================================================
+                IDENTITÉ ET INDICATEURS
+            ====================================================== --}}
+            <div class="profile-top-grid">
+
+                <div class="p-card profile-user-card">
+                    <div class="p-avatar">
+                        @if(!empty($profileUser->photo))
+                            <img src="{{ asset('storage/' . $profileUser->photo) }}" alt="Photo">
+                        @else
+                            {{ $profileInitials }}
+                        @endif
+                    </div>
+
+                    <div>
+                        <h3>{{ $profileFullName ?: 'Utilisateur' }}</h3>
+                        <p>{{ $profileUser->email ?? 'Adresse e-mail non renseignée' }}</p>
+                        <span class="p-online">COMPTE CONNECTÉ</span>
+                    </div>
+                </div>
+
+                <div class="profile-metrics">
+
+                    <div class="p-card p-metric">
+                        <div class="p-metric-label">
+                            TONTINES
+                            <span class="p-metric-icon"><i class="fa fa-users"></i></span>
+                        </div>
+                        <strong id="metricGroups">2</strong>
+                        <small>Groupes de démonstration</small>
+                    </div>
+
+                    <div class="p-card p-metric">
+                        <div class="p-metric-label">
+                            GROUPES ACTIFS
+                            <span class="p-metric-icon"><i class="fa fa-check-circle"></i></span>
+                        </div>
+                        <strong id="metricActiveGroups">2</strong>
+                        <small>Statut fictif de démonstration</small>
+                    </div>
+
+                    <div class="p-card p-metric">
+                        <div class="p-metric-label">
+                            INVITATIONS
+                            <span class="p-metric-icon"><i class="fa fa-envelope"></i></span>
+                        </div>
+
+                        <strong id="metricInvitations">{{ $nombreInvitations }}</strong>
+
+                        <small>
+                            {{ $nombreInvitations > 0 ? 'Invitation(s) en attente' : 'Aucune invitation en attente' }}
+                        </small>
+                    </div>
+
+                    <div class="p-card p-metric">
+                        <div class="p-metric-label">
+                            NON LUS
+                            <span class="p-metric-icon"><i class="fa fa-bell"></i></span>
+                        </div>
+                        <strong>4</strong>
+                        <small>Messages et notifications fictifs</small>
+                    </div>
+
+                </div>
             </div>
-        </div>
 
-        <div class="profile-metrics">
-            <div class="p-card p-metric">
-                <div class="p-metric-label">
-                    TONTINES
-                    <span class="p-metric-icon"><i class="fa fa-users"></i></span>
-                </div>
-                <strong id="metricGroups">3</strong>
-                <small>Groupes de démonstration</small>
-            </div>
+            {{-- ======================================================
+                STRUCTURE PRINCIPALE
+            ====================================================== --}}
+            <div class="profile-layout">
 
-            <div class="p-card p-metric">
-                <div class="p-metric-label">
-                    GROUPES ACTIFS
-                    <span class="p-metric-icon"><i class="fa fa-check-circle"></i></span>
-                </div>
-                <strong id="metricActiveGroups">2</strong>
-                <small>Statut fictif de démonstration</small>
-            </div>
+                {{-- MENU DE NAVIGATION --}}
+                <aside class="p-card profile-sidebar">
 
-            <div class="p-card p-metric">
-                <div class="p-metric-label">
-                    INVITATIONS
-                    <span class="p-metric-icon"><i class="fa fa-envelope"></i></span>
-                </div>
-                <strong>2</strong>
-                <small>Exemples en attente</small>
-            </div>
+                    <div class="p-nav-title">Mon compte</div>
 
-            <div class="p-card p-metric">
-                <div class="p-metric-label">
-                    NON LUS
-                    <span class="p-metric-icon"><i class="fa fa-bell"></i></span>
-                </div>
-                <strong>4</strong>
-                <small>Messages et notifications fictifs</small>
-            </div>
-        </div>
-    </div>
+                    <button class="p-nav active" data-view="profile-overview">
+                        <i class="fa fa-th-large"></i> Vue d'ensemble
+                    </button>
 
-    {{-- ======================================================
-         STRUCTURE PRINCIPALE
-    ====================================================== --}}
-    <div class="profile-layout">
+                    <button class="p-nav" data-view="profile-identity">
+                        <i class="fa fa-user-circle"></i> Mon identité
+                    </button>
 
-        {{-- MENU DE NAVIGATION --}}
-        <aside class="p-card profile-sidebar">
+                    <button class="p-nav" data-view="profile-groups">
+                        <i class="fa fa-users"></i> Mes tontines
+                    </button>
 
-            <div class="p-nav-title">Mon compte</div>
+                    <button class="p-nav" data-view="profile-invitations">
+                        <i class="fa fa-envelope-open"></i>
+                        Mes invitations
 
-            <button class="p-nav active" data-view="profile-overview">
-                <i class="fa fa-th-large"></i> Vue d'ensemble
-            </button>
+                        @if($nombreInvitations > 0)
+                            <span class="p-badge p-badge-orange">
+                                {{ $nombreInvitations }}
+                            </span>
+                        @endif
+                    </button>
 
-            <button class="p-nav" data-view="profile-identity">
-                <i class="fa fa-user-circle"></i> Mon identité
-            </button>
+                    <div class="p-nav-separator"></div>
+                    <div class="p-nav-title">Communication</div>
 
-            <button class="p-nav" data-view="profile-groups">
-                <i class="fa fa-users"></i> Mes tontines
-            </button>
+                    <button class="p-nav" data-view="profile-group-chat">
+                        <i class="fa fa-comments"></i> Discussions de groupe
+                    </button>
 
-            <button class="p-nav" data-view="profile-invitations">
-                <i class="fa fa-envelope-open"></i>
-                Mes invitations
+                    <button class="p-nav" data-view="profile-private-chat">
+                        <i class="fa fa-commenting"></i> Messages privés
+                    </button>
 
-                @if(($nombreInvitations ?? 0) > 0)
-                    <span class="p-badge p-badge-orange">
-                        {{ $nombreInvitations }}
-                    </span>
-                @endif
-            </button>
+                    <button class="p-nav" data-view="profile-support">
+                        <i class="fa fa-headphones"></i> Administration
+                        <span class="p-badge p-badge-cyan">1</span>
+                    </button>
 
-            <div class="p-nav-separator"></div>
-            <div class="p-nav-title">Communication</div>
+                    <div class="p-nav-separator"></div>
+                    <div class="p-nav-title">Vie communautaire</div>
 
-            <button class="p-nav" data-view="profile-group-chat">
-                <i class="fa fa-comments"></i> Discussions de groupe
-            </button>
+                    <button class="p-nav" data-view="profile-members">
+                        <i class="fa fa-address-book"></i> Membres et profils
+                    </button>
 
-            <button class="p-nav" data-view="profile-private-chat">
-                <i class="fa fa-commenting"></i> Messages privés
-            </button>
+                    <button class="p-nav" data-view="profile-finance">
+                        <i class="fa fa-money"></i> Cotisations et suivi
+                    </button>
 
-            <button class="p-nav" data-view="profile-support">
-                <i class="fa fa-headphones"></i> Administration
-                <span class="p-badge p-badge-cyan">1</span>
-            </button>
+                    <button class="p-nav" data-view="profile-proposals">
+                        <i class="fa fa-lightbulb-o"></i> Propositions et votes
+                    </button>
 
-            <div class="p-nav-separator"></div>
-            <div class="p-nav-title">Vie communautaire</div>
+                    <div class="p-nav-separator"></div>
+                    <div class="p-nav-title">Informations</div>
 
-            <button class="p-nav" data-view="profile-members">
-                <i class="fa fa-address-book"></i> Membres et profils
-            </button>
+                    <button class="p-nav" data-view="profile-notifications">
+                        <i class="fa fa-bell"></i> Notifications
+                    </button>
 
-            <button class="p-nav" data-view="profile-finance">
-                <i class="fa fa-money"></i> Cotisations et suivi
-            </button>
+                    <button class="p-nav" data-view="profile-documents">
+                        <i class="fa fa-folder-open"></i> Mes documents
+                    </button>
 
-            <button class="p-nav" data-view="profile-proposals">
-                <i class="fa fa-lightbulb-o"></i> Propositions et votes
-            </button>
+                    <button class="p-nav" data-view="profile-security">
+                        <i class="fa fa-shield"></i> Sécurité et aide
+                    </button>
+                </aside>
 
-            <div class="p-nav-separator"></div>
-            <div class="p-nav-title">Informations</div>
+                <main class="profile-main">
 
-            <button class="p-nav" data-view="profile-notifications">
-                <i class="fa fa-bell"></i> Notifications
-            </button>
-
-            <button class="p-nav" data-view="profile-documents">
-                <i class="fa fa-folder-open"></i> Mes documents
-            </button>
-
-            <button class="p-nav" data-view="profile-security">
-                <i class="fa fa-shield"></i> Sécurité et aide
-            </button>
-        </aside>
-
-        <main class="profile-main">
-
-            {{-- ==================================================
-                 VUE D'ENSEMBLE
-            ================================================== --}}
-            <section class="profile-view active" id="profile-overview">
-
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">VOTRE ESPACE</div>
-                            <h3>Bienvenue {{ $profileUser->prenom ?? '' }}</h3>
-                            <p>Voici les éléments importants de votre activité communautaire.</p>
-                        </div>
-                        <span class="p-badge p-badge-green">Compte connecté</span>
-                    </div>
-
-                    <div class="p-group-grid">
-
-                        <div class="p-group-card">
-                            <div class="p-group-head">
-                                <div class="p-group-icon"><i class="fa fa-handshake-o"></i></div>
-                                <span class="p-badge p-badge-green">Actif</span>
-                            </div>
-                            <h4>Les Bâtisseurs</h4>
-                            <p>Une communauté dédiée à l'entraide et à l'épargne collective.</p>
-                            <div class="p-group-meta">
-                                <span><i class="fa fa-users"></i> 12 membres</span>
-                                <span><i class="fa fa-comments"></i> 8 messages</span>
-                            </div>
-                            <div class="p-group-footer">
-                                <small class="p-muted">Rôle : Créateur</small>
-                                <button class="p-btn p-btn-sm p-btn-primary" data-select-group="1">
-                                    Ouvrir <i class="fa fa-arrow-right"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="p-group-card">
-                            <div class="p-group-head">
-                                <div class="p-group-icon"><i class="fa fa-leaf"></i></div>
-                                <span class="p-badge p-badge-green">Actif</span>
-                            </div>
-                            <h4>Solidarité Plus</h4>
-                            <p>Un groupe d'entraide autour des cotisations et projets communs.</p>
-                            <div class="p-group-meta">
-                                <span><i class="fa fa-users"></i> 8 membres</span>
-                                <span><i class="fa fa-comments"></i> 3 messages</span>
-                            </div>
-                            <div class="p-group-footer">
-                                <small class="p-muted">Rôle : Membre</small>
-                                <button class="p-btn p-btn-sm p-btn-primary" data-select-group="2">
-                                    Ouvrir <i class="fa fa-arrow-right"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="p-group-card">
-                            <div class="p-group-head">
-                                <div class="p-group-icon"><i class="fa fa-building"></i></div>
-                                <span class="p-badge p-badge-orange">En attente</span>
-                            </div>
-                            <h4>Ambition 2027</h4>
-                            <p>Un espace de préparation d'un nouveau projet communautaire.</p>
-                            <div class="p-group-meta">
-                                <span><i class="fa fa-users"></i> 5 membres</span>
-                                <span><i class="fa fa-clock-o"></i> Validation</span>
-                            </div>
-                            <div class="p-group-footer">
-                                <small class="p-muted">Rôle : Invité</small>
-                                <button
-                                    class="p-btn p-btn-sm"
-                                    type="button"
-                                    data-open-view="profile-invitations" >
-                                    Voir l'invitation <i class="fa fa-arrow-right"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <h3>Activité récente</h3>
-                            <p>Exemples d'événements qui pourront être chargés depuis ton historique.</p>
-                        </div>
-                    </div>
-
-                    <div class="p-mini-member">
-                        <div class="p-mini-avatar"><i class="fa fa-comments"></i></div>
-                        <div><strong>Nouveau message dans Les Bâtisseurs</strong><small>Il y a quelques minutes</small></div>
-                    </div>
-                    <div class="p-mini-member">
-                        <div class="p-mini-avatar"><i class="fa fa-envelope"></i></div>
-                        <div><strong>Invitation reçue : Ambition 2027</strong><small>Aujourd'hui</small></div>
-                    </div>
-                    <div class="p-mini-member">
-                        <div class="p-mini-avatar"><i class="fa fa-money"></i></div>
-                        <div><strong>Une cotisation a été enregistrée</strong><small>Hier · Solidarité Plus</small></div>
-                    </div>
-                </div>
-            </section>
-
-            {{-- ==================================================
-                 IDENTITÉ
-            ================================================== --}}
-            <section class="profile-view" id="profile-identity">
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">IDENTITÉ PERSONNELLE</div>
-                            <h3>Mes informations</h3>
-                            <p>Présentation statique des informations de ton compte.</p>
-                        </div>
-                        <span class="p-badge p-badge-orange">Démo</span>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="p-field">
-                                <label>Prénom</label>
-                                <input class="p-control" value="{{ $profileUser->prenom ?? '' }}" disabled>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-field">
-                                <label>Nom</label>
-                                <input class="p-control" value="{{ $profileUser->name ?? '' }}" disabled>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-field">
-                                <label>Adresse e-mail</label>
-                                <input class="p-control" value="{{ $profileUser->email ?? '' }}" disabled>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-field">
-                                <label>Téléphone</label>
-                                <input class="p-control" value="{{ $profileUser->telephone ?? '' }}" disabled>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-field">
-                                <label>Date de naissance</label>
-                                <input class="p-control" value="{{ $profileUser->date_naissance ?? '' }}" disabled>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-field">
-                                <label>Identifiant du compte</label>
-                                <input class="p-control" value="{{ $profileUser->slug ?? 'Non renseigné' }}" disabled>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="p-empty">
-                        <i class="fa fa-id-card-o"></i>
-                        <h4>Gestion de l'identité</h4>
-                        <p>Le formulaire de modification, la photo et la validation des coordonnées seront activés dans une prochaine étape.</p>
-                    </div>
-                </div>
-            </section>
-
-            {{-- ==================================================
-                 MES TONTINES
-            ================================================== --}}
-            <section class="profile-view" id="profile-groups">
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">MES COMMUNAUTÉS</div>
-                            <h3>Mes tontines et groupes</h3>
-                            <p>Chaque groupe possède son espace indépendant.</p>
-                        </div>
-                        <span class="p-badge p-badge-cyan">3 groupes fictifs</span>
-                    </div>
-
-                    <div class="p-group-grid">
-                        <div class="p-group-card">
-                            <div class="p-group-head">
-                                <div class="p-group-icon"><i class="fa fa-handshake-o"></i></div>
-                                <span class="p-badge p-badge-green">Actif</span>
-                            </div>
-                            <h4>Les Bâtisseurs</h4>
-                            <p>Entraide, épargne et projets communs.</p>
-                            <div class="p-group-meta">
-                                <span><i class="fa fa-users"></i> 12 membres</span>
-                                <span><i class="fa fa-calendar"></i> Mensuelle</span>
-                                <span><i class="fa fa-money"></i> 25 000 FCFA</span>
-                            </div>
-                            <div class="p-group-footer">
-                                <small class="p-muted">Créateur</small>
-                                <button class="p-btn p-btn-primary p-btn-sm" data-select-group="1">Accéder au groupe</button>
-                            </div>
-                        </div>
-
-                        <div class="p-group-card">
-                            <div class="p-group-head">
-                                <div class="p-group-icon"><i class="fa fa-leaf"></i></div>
-                                <span class="p-badge p-badge-green">Actif</span>
-                            </div>
-                            <h4>Solidarité Plus</h4>
-                            <p>Une communauté de solidarité et de participation.</p>
-                            <div class="p-group-meta">
-                                <span><i class="fa fa-users"></i> 8 membres</span>
-                                <span><i class="fa fa-calendar"></i> Hebdomadaire</span>
-                                <span><i class="fa fa-money"></i> 10 000 FCFA</span>
-                            </div>
-                            <div class="p-group-footer">
-                                <small class="p-muted">Membre</small>
-                                <button class="p-btn p-btn-primary p-btn-sm" data-select-group="2">Accéder au groupe</button>
-                            </div>
-                        </div>
-
-                        <div class="p-group-card">
-                            <div class="p-group-head">
-                                <div class="p-group-icon"><i class="fa fa-building"></i></div>
-                                <span class="p-badge p-badge-orange">En attente</span>
-                            </div>
-                            <h4>Ambition 2027</h4>
-                            <p>Un projet communautaire en phase de préparation.</p>
-                            <div class="p-group-meta">
-                                <span><i class="fa fa-users"></i> 5 membres</span>
-                                <span><i class="fa fa-clock-o"></i> Invitation reçue</span>
-                            </div>
-                            <div class="p-group-footer">
-                                <small class="p-muted">Invité</small>
-                               <button
-                                    class="p-btn p-btn-sm"
-                                    type="button"
-                                    data-open-view="profile-invitations">
-                                    Voir l'invitation <i class="fa fa-arrow-right"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {{-- ==================================================
-                 ESPACE DE TRAVAIL DU GROUPE
-                 Toutes les sous-rubriques utilisent le groupe
-                 actuellement sélectionné.
-            ================================================== --}}
-            <section class="profile-view" id="profile-group-chat">
-
-                <div class="p-context">
                     {{-- ==================================================
-     RÉPERTOIRE DES GROUPES
-     L'utilisateur choisit ici le groupe de discussion.
-     Seuls les groupes dont il est membre sont accessibles.
-================================================== --}}
-<div class="p-group-directory">
+                        VUE D'ENSEMBLE
+                    ================================================== --}}
+                    <section class="profile-view active" id="profile-overview">
 
-    <div class="p-directory-header">
-        <div>
-            <div class="p-kicker">MON RÉSEAU COMMUNAUTAIRE</div>
-            <h3>Choisir un espace de discussion</h3>
-            <p>
-                Recherchez un groupe, consultez son activité et ouvrez
-                l'espace correspondant.
-            </p>
-        </div>
-
-        <span class="p-directory-count" id="directoryGroupCount">
-            2 groupes accessibles
-        </span>
-    </div>
-
-    <div class="p-directory-tools">
-
-        <div class="p-directory-search">
-            <i class="fa fa-search"></i>
-            <input
-                type="search"
-                class="p-control"
-                id="groupDirectorySearch"
-                placeholder="Rechercher un groupe..."
-                autocomplete="off"
-            >
-        </div>
-
-        <select class="p-control" id="groupDirectoryFilter">
-            <option value="all">Tous mes groupes</option>
-            <option value="active">Groupes actifs</option>
-            <option value="suspended">Groupes suspendus</option>
-            <option value="finished">Groupes terminés</option>
-        </select>
-
-        <select class="p-control" id="groupDirectorySort">
-            <option value="activity">Activité récente</option>
-            <option value="alphabetical">Ordre alphabétique</option>
-            <option value="unread">Messages non lus</option>
-            <option value="members">Nombre de membres</option>
-        </select>
-
-        <button
-            type="button"
-            class="p-directory-favorite"
-            id="groupFavoritesOnly"
-            aria-pressed="false"
-        >
-            <i class="fa fa-star"></i> Favoris
-        </button>
-
-    </div>
-
-    {{-- Les cartes sont générées depuis les données fictives JavaScript. --}}
-    <div class="p-directory-list" id="groupDirectoryList"></div>
-
-</div>
-
-{{-- Message affiché si un groupe n'est pas accessible. --}}
-<div class="p-group-access-notice" id="groupAccessNotice" role="status"></div>
-                    <div>
-                        <label>GROUPE ACTUELLEMENT SÉLECTIONNÉ</label>
-                        <strong id="selectedGroupName">Les Bâtisseurs</strong>
-                        <div class="p-muted p-small" id="selectedGroupDescription">Entraide, épargne et projets communs.</div>
-                    </div>
-
-                    <div>
-                        <label>CHANGER DE GROUPE</label>
-                        <select class="p-control" id="groupSelector">
-                            <option value="1">Les Bâtisseurs</option>
-                            <option value="2">Solidarité Plus</option>
-                            <option value="3">Ambition 2027</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="p-group-overview-grid">
-                    <div class="p-group-stat"><span>Participants</span><strong id="selectedGroupMembers">12</strong></div>
-                    <div class="p-group-stat"><span>Statut</span><strong id="selectedGroupStatus">Actif</strong></div>
-                    <div class="p-group-stat"><span>Cotisation</span><strong id="selectedGroupAmount">25 000</strong></div>
-                    <div class="p-group-stat"><span>Périodicité</span><strong id="selectedGroupPeriod">Mensuelle</strong></div>
-                </div>
-
-                <div class="p-group-tabs">
-                    <button class="p-group-tab active" data-group-tab="group-discussions"><i class="fa fa-comments"></i> Discussions</button>
-                    <button class="p-group-tab" data-group-tab="group-members"><i class="fa fa-users"></i> Membres</button>
-                    <button class="p-group-tab" data-group-tab="group-proposals"><i class="fa fa-lightbulb-o"></i> Propositions</button>
-                    <button class="p-group-tab" data-group-tab="group-finance"><i class="fa fa-money"></i> Cotisations</button>
-                    <button class="p-group-tab" data-group-tab="group-documents"><i class="fa fa-folder"></i> Documents</button>
-                </div>
-
-                {{-- FIL DE DISCUSSION --}}
-                <div class="p-group-subview active" id="group-discussions">
-                    <div class="p-chat-layout">
-
-                        <div class="p-card p-chat-window">
-                            <div class="p-chat-toolbar">
-                                <strong><i class="fa fa-comments-o"></i> Fil de discussion général</strong>
-                                <div class="p-chat-filters">
-                                    <button class="p-chat-filter active" data-chat-filter="all">Tout</button>
-                                    <button class="p-chat-filter" data-chat-filter="general">Général</button>
-                                    <button class="p-chat-filter" data-chat-filter="proposal">Propositions</button>
-                                    <button class="p-chat-filter" data-chat-filter="announcement">Annonces</button>
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">VOTRE ESPACE</div>
+                                    <h3>Bienvenue {{ $profileUser->prenom ?? '' }}</h3>
+                                    <p>Voici les éléments importants de votre activité communautaire.</p>
                                 </div>
+                                <span class="p-badge p-badge-green">Compte connecté</span>
                             </div>
 
-                            {{-- Les messages fictifs sont injectés par JavaScript. --}}
-                            <div class="p-chat-messages" id="groupMessages"></div>
+                            <div class="p-group-grid">
 
-                            <div class="p-chat-composer">
-                                <div class="p-replying" id="replyingIndicator">
-                                    Réponse à un message
-                                    <button type="button" id="cancelReply" class="p-btn p-btn-sm" style="float:right;">Annuler</button>
-                                </div>
-
-                                <form id="groupMessageForm">
-                                    <div class="p-composer-row">
-                                        <textarea id="groupMessageInput" placeholder="Écrivez un message au groupe..." required></textarea>
-                                        <button class="p-btn p-btn-primary" type="submit" title="Envoyer">
-                                            <i class="fa fa-paper-plane"></i>
+                                <div class="p-group-card">
+                                    <div class="p-group-head">
+                                        <div class="p-group-icon"><i class="fa fa-handshake-o"></i></div>
+                                        <span class="p-badge p-badge-green">Actif</span>
+                                    </div>
+                                    <h4>Les Bâtisseurs</h4>
+                                    <p>Une communauté dédiée à l'entraide et à l'épargne collective.</p>
+                                    <div class="p-group-meta">
+                                        <span><i class="fa fa-users"></i> 12 membres</span>
+                                        <span><i class="fa fa-comments"></i> 8 messages</span>
+                                    </div>
+                                    <div class="p-group-footer">
+                                        <small class="p-muted">Rôle : Créateur</small>
+                                        <button class="p-btn p-btn-sm p-btn-primary" data-select-group="1">
+                                            Ouvrir <i class="fa fa-arrow-right"></i>
                                         </button>
                                     </div>
-                                    <div class="p-muted p-small mt-2">
-                                        <i class="fa fa-info-circle"></i>
-                                        Démonstration locale : aucun message n'est enregistré sur le serveur.
+                                </div>
+
+                                <div class="p-group-card">
+                                    <div class="p-group-head">
+                                        <div class="p-group-icon"><i class="fa fa-leaf"></i></div>
+                                        <span class="p-badge p-badge-green">Actif</span>
                                     </div>
-                                </form>
-                            </div>
-                        </div>
+                                    <h4>Solidarité Plus</h4>
+                                    <p>Un groupe d'entraide autour des cotisations et projets communs.</p>
+                                    <div class="p-group-meta">
+                                        <span><i class="fa fa-users"></i> 8 membres</span>
+                                        <span><i class="fa fa-comments"></i> 3 messages</span>
+                                    </div>
+                                    <div class="p-group-footer">
+                                        <small class="p-muted">Rôle : Membre</small>
+                                        <button class="p-btn p-btn-sm p-btn-primary" data-select-group="2">
+                                            Ouvrir <i class="fa fa-arrow-right"></i>
+                                        </button>
+                                    </div>
+                                </div>
 
-                        <aside class="p-card p-chat-side">
-                            <h4>Membres présents</h4>
-                            <div id="chatMiniMembers"></div>
-                            <button class="p-btn p-btn-sm mt-3" data-open-group-tab="group-members">Voir tous les membres</button>
-                            <div class="p-divider"></div>
-                            <h4>À retenir</h4>
-                            <p class="p-muted p-small">Les échanges sont propres au groupe sélectionné.</p>
-                            <p class="p-muted p-small">Les propositions peuvent être consultées dans l'onglet dédié.</p>
-                        </aside>
+                                @if($premiereInvitation)
+                                    <div class="p-group-card">
+                                        <div class="p-group-head">
+                                            <div class="p-group-icon">
+                                                <i class="fa fa-envelope-open"></i>
+                                            </div>
+                                            <span class="p-badge p-badge-orange">Invitation</span>
+                                        </div>
 
-                    </div>
-                </div>
-
-                {{-- MEMBRES DU GROUPE --}}
-                <div class="p-group-subview" id="group-members">
-                    <div class="p-card p-panel">
-                        <div class="p-panel-header">
-                            <div>
-                                <h3>Participants du groupe</h3>
-                                <p>Consultez les fiches de démonstration des membres.</p>
-                            </div>
-                            <input type="search" id="memberSearch" class="p-control" style="max-width:220px;" placeholder="Rechercher un membre...">
-                        </div>
-                        <div class="p-member-grid" id="groupMemberGrid"></div>
-                    </div>
-                </div>
-
-                {{-- PROPOSITIONS --}}
-                <div class="p-group-subview" id="group-proposals">
-                    <div class="p-card p-panel">
-                        <div class="p-panel-header">
-                            <div>
-                                <h3>Propositions et décisions</h3>
-                                <p>Les membres peuvent soumettre des idées et voter.</p>
-                            </div>
-                            <button class="p-btn p-btn-primary p-btn-sm" id="showProposalForm">
-                                <i class="fa fa-plus"></i> Nouvelle proposition
-                            </button>
-                        </div>
-
-                        <form id="proposalForm" style="display:none;" class="mb-3">
-                            <div class="p-field">
-                                <label>Titre de la proposition</label>
-                                <input class="p-control" id="proposalTitle" required placeholder="Ex. : Changer la date de cotisation">
-                            </div>
-                            <div class="p-field">
-                                <label>Description</label>
-                                <textarea class="p-control" id="proposalDescription" required placeholder="Expliquez votre proposition..."></textarea>
-                            </div>
-                            <button type="submit" class="p-btn p-btn-primary">Publier la proposition</button>
-                            <button type="button" class="p-btn" id="cancelProposal">Annuler</button>
-                        </form>
-
-                        <div id="proposalList"></div>
-                    </div>
-                </div>
-
-                {{-- COTISATIONS --}}
-                <div class="p-group-subview" id="group-finance">
-                    <div class="p-card p-panel">
-                        <div class="p-panel-header">
-                            <div>
-                                <h3>Suivi des cotisations</h3>
-                                <p>Exemples fictifs de suivi financier du groupe sélectionné.</p>
-                            </div>
-                            <span class="p-badge p-badge-orange">Données de démonstration</span>
-                        </div>
-                        <div class="p-table-wrap">
-                            <table class="p-table">
-                                <thead>
-                                    <tr><th>Participant</th><th>Période</th><th>Montant</th><th>Statut</th></tr>
-                                </thead>
-                                <tbody id="financeTable"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- DOCUMENTS DU GROUPE --}}
-                <div class="p-group-subview" id="group-documents">
-                    <div class="p-card p-panel">
-                        <div class="p-panel-header">
-                            <div>
-                                <h3>Documents du groupe</h3>
-                                <p>Règlements, comptes rendus et documents partagés.</p>
-                            </div>
-                        </div>
-                        <div class="p-empty">
-                            <i class="fa fa-folder-open-o"></i>
-                            <h4>Bibliothèque documentaire</h4>
-                            <p>Cette zone accueillera les documents accessibles aux membres autorisés du groupe.</p>
-                        </div>
-                    </div>
-                </div>
-
-            </section>
-
-
-            {{-- ==================================================
-                INVITATIONS
-            ================================================== --}}
-
-            <section class="profile-view" id="profile-invitations">
-
-                <div class="p-card p-panel">
-
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">INVITATIONS REÇUES</div>
-
-                            <h3>Rejoindre une communauté</h3>
-
-                            <p>
-                                Consultez les invitations qui vous ont été adressées
-                                et choisissez librement de rejoindre ou non un groupe.
-                            </p>
-                        </div>
-
-                        <span class="p-badge p-badge-orange">
-                            {{ $nombreInvitations }} en attente
-                        </span>
-                    </div>
-
-                    <div id="invitationList">
-
-                        @forelse($invitationsRecues as $invitation)
-
-                            <div class="p-group-card mb-3">
-
-                                {{-- EN-TÊTE DE L'INVITATION --}}
-
-                                <div class="p-group-head">
-
-                                    <div>
                                         <h4>
-                                            {{ $invitation->groupe->nom ?? 'Groupe indisponible' }}
+                                            {{ optional($premiereInvitation->groupe)->nom ?? 'Groupe indisponible' }}
                                         </h4>
 
                                         <p>
-                                            Invitation envoyée par
+                                            Vous avez reçu une invitation pour rejoindre cette communauté.
+                                        </p>
 
-                                            @if($invitation->invitant)
-                                                {{ trim(
-                                                    ($invitation->invitant->prenom ?? '') . ' ' .
-                                                    ($invitation->invitant->name ?? '')
-                                                ) }}
-                                            @else
-                                                Utilisateur inconnu
-                                            @endif
+                                        <div class="p-group-meta">
+                                            <span>
+                                                <i class="fa fa-user"></i>
+                                                Invitation reçue
+                                            </span>
+                                            <span>
+                                                <i class="fa fa-clock-o"></i>
+                                                En attente de réponse
+                                            </span>
+                                        </div>
+
+                                        <div class="p-group-footer">
+                                            <small class="p-muted">Rôle : Non membre</small>
+
+                                            <button
+                                                class="p-btn p-btn-sm"
+                                                type="button"
+                                                data-open-view="profile-invitations">
+                                                Voir l'invitation
+                                                <i class="fa fa-arrow-right"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endif
+
+                            </div>
+                        </div>
+
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <h3>Activité récente</h3>
+                                    <p>Exemples d'événements qui pourront être chargés depuis ton historique.</p>
+                                </div>
+                            </div>
+
+                            <div class="p-mini-member">
+                                <div class="p-mini-avatar"><i class="fa fa-comments"></i></div>
+                                <div>
+                                    <strong>Nouveau message dans Les Bâtisseurs</strong>
+                                    <small>Il y a quelques minutes</small>
+                                </div>
+                            </div>
+
+                            @if($nombreInvitations > 0)
+                                <div class="p-mini-member">
+                                    <div class="p-mini-avatar">
+                                        <i class="fa fa-envelope"></i>
+                                    </div>
+                                    <div>
+                                        <strong>
+                                            Nouvelle invitation reçue :
+                                            {{ optional($premiereInvitation->groupe)->nom ?? 'Groupe communautaire' }}
+                                        </strong>
+                                        <small>
+                                            {{ $premiereInvitation->date_envoi
+                                                ? \Carbon\Carbon::parse($premiereInvitation->date_envoi)->diffForHumans()
+                                                : 'Récemment' }}
+                                        </small>
+                                    </div>
+                                </div>
+                            @endif
+
+                            <div class="p-mini-member">
+                                <div class="p-mini-avatar"><i class="fa fa-money"></i></div>
+                                <div>
+                                    <strong>Une cotisation a été enregistrée</strong>
+                                    <small>Hier · Solidarité Plus</small>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {{-- ==================================================
+                        IDENTITÉ
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-identity">
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">IDENTITÉ PERSONNELLE</div>
+                                    <h3>Mes informations</h3>
+                                    <p>Présentation statique des informations de ton compte.</p>
+                                </div>
+                                <span class="p-badge p-badge-orange">Démo</span>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="p-field">
+                                        <label>Prénom</label>
+                                        <input class="p-control" value="{{ $profileUser->prenom ?? '' }}" disabled>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-field">
+                                        <label>Nom</label>
+                                        <input class="p-control" value="{{ $profileUser->name ?? '' }}" disabled>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-field">
+                                        <label>Adresse e-mail</label>
+                                        <input class="p-control" value="{{ $profileUser->email ?? '' }}" disabled>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-field">
+                                        <label>Téléphone</label>
+                                        <input class="p-control" value="{{ $profileUser->telephone ?? '' }}" disabled>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-field">
+                                        <label>Date de naissance</label>
+                                        <input class="p-control" value="{{ $profileUser->date_naissance ?? '' }}" disabled>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-field">
+                                        <label>Identifiant du compte</label>
+                                        <input class="p-control" value="{{ $profileUser->slug ?? 'Non renseigné' }}" disabled>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-empty">
+                                <i class="fa fa-id-card-o"></i>
+                                <h4>Gestion de l'identité</h4>
+                                <p>Le formulaire de modification, la photo et la validation des coordonnées seront activés dans une prochaine étape.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    {{-- ==================================================
+                        MES TONTINES
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-groups">
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">MES COMMUNAUTÉS</div>
+                                    <h3>Mes tontines et groupes</h3>
+                                    <p>Chaque groupe possède son espace indépendant.</p>
+                                </div>
+                                <span class="p-badge p-badge-cyan">2 groupes de démonstration</span>
+                            </div>
+
+                            <div class="p-group-grid">
+
+                                <div class="p-group-card">
+                                    <div class="p-group-head">
+                                        <div class="p-group-icon"><i class="fa fa-handshake-o"></i></div>
+                                        <span class="p-badge p-badge-green">Actif</span>
+                                    </div>
+                                    <h4>Les Bâtisseurs</h4>
+                                    <p>Entraide, épargne et projets communs.</p>
+                                    <div class="p-group-meta">
+                                        <span><i class="fa fa-users"></i> 12 membres</span>
+                                        <span><i class="fa fa-calendar"></i> Mensuelle</span>
+                                        <span><i class="fa fa-money"></i> 25 000 FCFA</span>
+                                    </div>
+                                    <div class="p-group-footer">
+                                        <small class="p-muted">Créateur</small>
+                                        <button class="p-btn p-btn-primary p-btn-sm" data-select-group="1">
+                                            Accéder au groupe
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="p-group-card">
+                                    <div class="p-group-head">
+                                        <div class="p-group-icon"><i class="fa fa-leaf"></i></div>
+                                        <span class="p-badge p-badge-green">Actif</span>
+                                    </div>
+                                    <h4>Solidarité Plus</h4>
+                                    <p>Une communauté de solidarité et de participation.</p>
+                                    <div class="p-group-meta">
+                                        <span><i class="fa fa-users"></i> 8 membres</span>
+                                        <span><i class="fa fa-calendar"></i> Hebdomadaire</span>
+                                        <span><i class="fa fa-money"></i> 10 000 FCFA</span>
+                                    </div>
+                                    <div class="p-group-footer">
+                                        <small class="p-muted">Membre</small>
+                                        <button class="p-btn p-btn-primary p-btn-sm" data-select-group="2">
+                                            Accéder au groupe
+                                        </button>
+                                    </div>
+                                </div>
+
+                                @if($premiereInvitation)
+                                    <div class="p-group-card">
+                                        <div class="p-group-head">
+                                            <div class="p-group-icon">
+                                                <i class="fa fa-envelope-open"></i>
+                                            </div>
+                                            <span class="p-badge p-badge-orange">Invitation reçue</span>
+                                        </div>
+
+                                        <h4>
+                                            {{ optional($premiereInvitation->groupe)->nom ?? 'Groupe indisponible' }}
+                                        </h4>
+
+                                        <p>
+                                            Ce groupe vous a envoyé une invitation.
+                                            Vous devez l'accepter avant de devenir membre.
+                                        </p>
+
+                                        <div class="p-group-meta">
+                                            <span>
+                                                <i class="fa fa-clock-o"></i>
+                                                En attente de réponse
+                                            </span>
+                                        </div>
+
+                                        <div class="p-group-footer">
+                                            <small class="p-muted">Pas encore membre</small>
+
+                                            <button
+                                                class="p-btn p-btn-sm"
+                                                type="button"
+                                                data-open-view="profile-invitations">
+                                                Consulter l'invitation
+                                                <i class="fa fa-arrow-right"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endif
+
+                            </div>
+                        </div>
+                    </section>
+
+                    {{-- ==================================================
+                        ESPACE DE TRAVAIL DU GROUPE
+                        Toutes les sous-rubriques utilisent le groupe
+                        actuellement sélectionné.
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-group-chat">
+
+                        <div class="p-context">
+
+                            {{-- ==================================================
+                                RÉPERTOIRE DES GROUPES
+                            ================================================== --}}
+                            <div class="p-group-directory">
+
+                                <div class="p-directory-header">
+                                    <div>
+                                        <div class="p-kicker">MON RÉSEAU COMMUNAUTAIRE</div>
+                                        <h3>Choisir un espace de discussion</h3>
+                                        <p>
+                                            Recherchez un groupe, consultez son activité et ouvrez
+                                            l'espace correspondant.
                                         </p>
                                     </div>
 
-                                    <span class="p-badge p-badge-orange">
-                                        En attente
+                                    <span class="p-directory-count" id="directoryGroupCount">
+                                        2 groupes accessibles
                                     </span>
-
                                 </div>
 
-                                {{-- INFORMATIONS --}}
+                                <div class="p-directory-tools">
 
-                                <div class="p-group-meta">
-
-                                    <span>
-                                        <i class="fa fa-calendar"></i>
-
-                                        Reçue le
-                                        {{ $invitation->date_envoi
-                                            ? $invitation->date_envoi->format('d/m/Y à H:i')
-                                            : 'Date inconnue' }}
-                                    </span>
-
-                                    @if($invitation->date_expiration)
-                                        <span>
-                                            <i class="fa fa-clock-o"></i>
-
-                                            Expire le
-                                            {{ $invitation->date_expiration->format('d/m/Y à H:i') }}
-                                        </span>
-                                    @endif
-
-                                </div>
-
-                                {{-- ACTIONS --}}
-
-                                <div class="p-group-footer">
-
-                                    <form
-                                        method="POST"
-                                        action="{{ route(
-                                            'RefuserInvitationGroupe',
-                                            ['token' => $invitation->token]
-                                        ) }}"
-                                        onsubmit="return confirm('Voulez-vous vraiment refuser cette invitation ?');"
-                                    >
-                                        @csrf
-
-                                        <button
-                                            type="submit"
-                                            class="p-btn p-btn-danger p-btn-sm"
+                                    <div class="p-directory-search">
+                                        <i class="fa fa-search"></i>
+                                        <input
+                                            type="search"
+                                            class="p-control"
+                                            id="groupDirectorySearch"
+                                            placeholder="Rechercher un groupe..."
+                                            autocomplete="off"
                                         >
-                                            <i class="fa fa-times"></i>
-                                            Refuser
-                                        </button>
+                                    </div>
 
-                                    </form>
+                                    <select class="p-control" id="groupDirectoryFilter">
+                                        <option value="all">Tous mes groupes</option>
+                                        <option value="active">Groupes actifs</option>
+                                        <option value="suspended">Groupes suspendus</option>
+                                        <option value="finished">Groupes terminés</option>
+                                    </select>
 
-                                    <form
-                                        method="POST"
-                                        action="{{ route(
-                                            'AccepterInvitationGroupe',
-                                            ['token' => $invitation->token]
-                                        ) }}"
-                                        onsubmit="return confirm('Confirmez-vous votre souhait de rejoindre ce groupe ?');"
+                                    <select class="p-control" id="groupDirectorySort">
+                                        <option value="activity">Activité récente</option>
+                                        <option value="alphabetical">Ordre alphabétique</option>
+                                        <option value="unread">Messages non lus</option>
+                                        <option value="members">Nombre de membres</option>
+                                    </select>
+
+                                    <button
+                                        type="button"
+                                        class="p-directory-favorite"
+                                        id="groupFavoritesOnly"
+                                        aria-pressed="false"
                                     >
-                                        @csrf
-
-                                        <button
-                                            type="submit"
-                                            class="p-btn p-btn-primary p-btn-sm"
-                                        >
-                                            <i class="fa fa-check"></i>
-                                            Accepter l'invitation
-                                        </button>
-
-                                    </form>
+                                        <i class="fa fa-star"></i> Favoris
+                                    </button>
 
                                 </div>
+
+                                {{-- Les cartes sont générées depuis les données fictives JavaScript. --}}
+                                <div class="p-directory-list" id="groupDirectoryList"></div>
 
                             </div>
 
-                        @empty
+                            {{-- Message affiché si un groupe n'est pas accessible. --}}
+                            <div class="p-group-access-notice" id="groupAccessNotice" role="status"></div>
+
+                            <div>
+                                <label>GROUPE ACTUELLEMENT SÉLECTIONNÉ</label>
+                                <strong id="selectedGroupName">Les Bâtisseurs</strong>
+                                <div class="p-muted p-small" id="selectedGroupDescription">
+                                    Entraide, épargne et projets communs.
+                                </div>
+                            </div>
+
+                            <div>
+                                <label>CHANGER DE GROUPE</label>
+                                <select class="p-control" id="groupSelector">
+                                    <option value="1">Les Bâtisseurs</option>
+                                    <option value="2">Solidarité Plus</option>
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <div class="p-group-overview-grid">
+                            <div class="p-group-stat">
+                                <span>Participants</span>
+                                <strong id="selectedGroupMembers">12</strong>
+                            </div>
+                            <div class="p-group-stat">
+                                <span>Statut</span>
+                                <strong id="selectedGroupStatus">Actif</strong>
+                            </div>
+                            <div class="p-group-stat">
+                                <span>Cotisation</span>
+                                <strong id="selectedGroupAmount">25 000</strong>
+                            </div>
+                            <div class="p-group-stat">
+                                <span>Périodicité</span>
+                                <strong id="selectedGroupPeriod">Mensuelle</strong>
+                            </div>
+                        </div>
+
+                        <div class="p-group-tabs">
+                            <button class="p-group-tab active" data-group-tab="group-discussions">
+                                <i class="fa fa-comments"></i> Discussions
+                            </button>
+                            <button class="p-group-tab" data-group-tab="group-members">
+                                <i class="fa fa-users"></i> Membres
+                            </button>
+                            <button class="p-group-tab" data-group-tab="group-proposals">
+                                <i class="fa fa-lightbulb-o"></i> Propositions
+                            </button>
+                            <button class="p-group-tab" data-group-tab="group-finance">
+                                <i class="fa fa-money"></i> Cotisations
+                            </button>
+                            <button class="p-group-tab" data-group-tab="group-documents">
+                                <i class="fa fa-folder"></i> Documents
+                            </button>
+                        </div>
+
+                        {{-- FIL DE DISCUSSION --}}
+                        <div class="p-group-subview active" id="group-discussions">
+                            <div class="p-chat-layout">
+
+                                <div class="p-card p-chat-window">
+                                    <div class="p-chat-toolbar">
+                                        <strong>
+                                            <i class="fa fa-comments-o"></i>
+                                            Fil de discussion général
+                                        </strong>
+
+                                        <div class="p-chat-filters">
+                                            <button class="p-chat-filter active" data-chat-filter="all">Tout</button>
+                                            <button class="p-chat-filter" data-chat-filter="general">Général</button>
+                                            <button class="p-chat-filter" data-chat-filter="proposal">Propositions</button>
+                                            <button class="p-chat-filter" data-chat-filter="announcement">Annonces</button>
+                                        </div>
+                                    </div>
+
+                                    {{-- Les messages fictifs sont injectés par JavaScript. --}}
+                                    <div class="p-chat-messages" id="groupMessages"></div>
+
+                                    <div class="p-chat-composer">
+                                        <div class="p-replying" id="replyingIndicator">
+                                            Réponse à un message
+                                            <button
+                                                type="button"
+                                                id="cancelReply"
+                                                class="p-btn p-btn-sm"
+                                                style="float:right;">
+                                                Annuler
+                                            </button>
+                                        </div>
+
+                                        <form id="groupMessageForm">
+                                            <div class="p-composer-row">
+                                                <textarea
+                                                    id="groupMessageInput"
+                                                    placeholder="Écrivez un message au groupe..."
+                                                    required
+                                                ></textarea>
+
+                                                <button
+                                                    class="p-btn p-btn-primary"
+                                                    type="submit"
+                                                    title="Envoyer">
+                                                    <i class="fa fa-paper-plane"></i>
+                                                </button>
+                                            </div>
+
+                                            <div class="p-muted p-small mt-2">
+                                                <i class="fa fa-info-circle"></i>
+                                                Démonstration locale : aucun message n'est enregistré sur le serveur.
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <aside class="p-card p-chat-side">
+                                    <h4>Membres présents</h4>
+                                    <div id="chatMiniMembers"></div>
+
+                                    <button class="p-btn p-btn-sm mt-3" data-open-group-tab="group-members">
+                                        Voir tous les membres
+                                    </button>
+
+                                    <div class="p-divider"></div>
+
+                                    <h4>À retenir</h4>
+                                    <p class="p-muted p-small">
+                                        Les échanges sont propres au groupe sélectionné.
+                                    </p>
+                                    <p class="p-muted p-small">
+                                        Les propositions peuvent être consultées dans l'onglet dédié.
+                                    </p>
+                                </aside>
+
+                            </div>
+                        </div>
+
+                        {{-- MEMBRES DU GROUPE --}}
+                        <div class="p-group-subview" id="group-members">
+                            <div class="p-card p-panel">
+                                <div class="p-panel-header">
+                                    <div>
+                                        <h3>Participants du groupe</h3>
+                                        <p>Consultez les fiches de démonstration des membres.</p>
+                                    </div>
+
+                                    <input
+                                        type="search"
+                                        id="memberSearch"
+                                        class="p-control"
+                                        style="max-width:220px;"
+                                        placeholder="Rechercher un membre..."
+                                    >
+                                </div>
+
+                                <div class="p-member-grid" id="groupMemberGrid"></div>
+                            </div>
+                        </div>
+
+                        {{-- PROPOSITIONS --}}
+                        <div class="p-group-subview" id="group-proposals">
+                            <div class="p-card p-panel">
+                                <div class="p-panel-header">
+                                    <div>
+                                        <h3>Propositions et décisions</h3>
+                                        <p>Les membres peuvent soumettre des idées et voter.</p>
+                                    </div>
+
+                                    <button class="p-btn p-btn-primary p-btn-sm" id="showProposalForm">
+                                        <i class="fa fa-plus"></i> Nouvelle proposition
+                                    </button>
+                                </div>
+
+                                <form id="proposalForm" style="display:none;" class="mb-3">
+                                    <div class="p-field">
+                                        <label>Titre de la proposition</label>
+                                        <input
+                                            class="p-control"
+                                            id="proposalTitle"
+                                            required
+                                            placeholder="Ex. : Changer la date de cotisation"
+                                        >
+                                    </div>
+
+                                    <div class="p-field">
+                                        <label>Description</label>
+                                        <textarea
+                                            class="p-control"
+                                            id="proposalDescription"
+                                            required
+                                            placeholder="Expliquez votre proposition..."
+                                        ></textarea>
+                                    </div>
+
+                                    <button type="submit" class="p-btn p-btn-primary">
+                                        Publier la proposition
+                                    </button>
+
+                                    <button type="button" class="p-btn" id="cancelProposal">
+                                        Annuler
+                                    </button>
+                                </form>
+
+                                <div id="proposalList"></div>
+                            </div>
+                        </div>
+
+                        {{-- COTISATIONS --}}
+                        <div class="p-group-subview" id="group-finance">
+                            <div class="p-card p-panel">
+                                <div class="p-panel-header">
+                                    <div>
+                                        <h3>Suivi des cotisations</h3>
+                                        <p>Exemples fictifs de suivi financier du groupe sélectionné.</p>
+                                    </div>
+                                    <span class="p-badge p-badge-orange">Données de démonstration</span>
+                                </div>
+
+                                <div class="p-table-wrap">
+                                    <table class="p-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Participant</th>
+                                                <th>Période</th>
+                                                <th>Montant</th>
+                                                <th>Statut</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="financeTable"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- DOCUMENTS DU GROUPE --}}
+                        <div class="p-group-subview" id="group-documents">
+                            <div class="p-card p-panel">
+                                <div class="p-panel-header">
+                                    <div>
+                                        <h3>Documents du groupe</h3>
+                                        <p>Règlements, comptes rendus et documents partagés.</p>
+                                    </div>
+                                </div>
+
+                                <div class="p-empty">
+                                    <i class="fa fa-folder-open-o"></i>
+                                    <h4>Bibliothèque documentaire</h4>
+                                    <p>
+                                        Cette zone accueillera les documents accessibles
+                                        aux membres autorisés du groupe.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </section>
+
+                    {{-- ==================================================
+                        INVITATIONS REÇUES
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-invitations">
+
+                        <div class="p-card p-panel">
+
+                            <div class="p-panel-header">
+
+                                <div>
+                                    <div class="p-kicker">INVITATIONS REÇUES</div>
+
+                                    <h3>Rejoindre une communauté</h3>
+
+                                    <p>
+                                        Consultez les invitations qui vous ont été adressées
+                                        et choisissez librement de rejoindre ou non un groupe.
+                                    </p>
+                                </div>
+
+                                <span class="p-badge p-badge-orange">
+                                    {{ $nombreInvitations }} en attente
+                                </span>
+
+                            </div>
+
+                            <div id="invitationList">
+
+                                @forelse($invitationsRecues as $invitation)
+
+                                    <div class="p-group-card mb-3">
+
+                                        {{-- EN-TÊTE --}}
+
+                                        <div class="p-group-head">
+
+                                            <div>
+
+                                                <h4>
+                                                    {{ optional($invitation->groupe)->nom ?? 'Groupe indisponible' }}
+                                                </h4>
+
+                                                <p>
+                                                    Invitation envoyée par
+
+                                                    @if($invitation->invitant)
+
+                                                        {{ trim(
+                                                            ($invitation->invitant->prenom ?? '') . ' ' .
+                                                            ($invitation->invitant->name ?? '')
+                                                        ) }}
+
+                                                    @else
+
+                                                        Utilisateur inconnu
+
+                                                    @endif
+                                                </p>
+
+                                            </div>
+
+                                            <span class="p-badge p-badge-orange">
+                                                En attente
+                                            </span>
+
+                                        </div>
+
+                                        {{-- DESCRIPTION DU GROUPE --}}
+
+                                        @if(optional($invitation->groupe)->description)
+
+                                            <p class="p-muted">
+                                                {{ $invitation->groupe->description }}
+                                            </p>
+
+                                        @endif
+
+                                        {{-- INFORMATIONS --}}
+
+                                        <div class="p-group-meta">
+
+                                            <span>
+                                                <i class="fa fa-calendar"></i>
+                                                Reçue le
+
+                                                {{ $invitation->date_envoi
+                                                    ? \Carbon\Carbon::parse($invitation->date_envoi)->format('d/m/Y à H:i')
+                                                    : 'Date inconnue' }}
+                                            </span>
+
+                                            @if($invitation->date_expiration)
+
+                                                <span>
+                                                    <i class="fa fa-clock-o"></i>
+                                                    Expire le
+
+                                                    {{ \Carbon\Carbon::parse($invitation->date_expiration)->format('d/m/Y à H:i') }}
+                                                </span>
+
+                                            @endif
+
+                                        </div>
+
+                                        {{-- ACTIONS --}}
+
+                                        <div class="p-group-footer">
+
+                                            <form
+                                                method="POST"
+                                                action="{{ route('RefuserInvitationGroupe', [
+                                                    'token' => $invitation->token
+                                                ]) }}"
+                                                onsubmit="return confirm('Voulez-vous vraiment refuser cette invitation ?');"
+                                            >
+
+                                                @csrf
+
+                                                <button
+                                                    type="submit"
+                                                    class="p-btn p-btn-danger p-btn-sm"
+                                                >
+                                                    <i class="fa fa-times"></i>
+                                                    Refuser
+                                                </button>
+
+                                            </form>
+
+                                            <form
+                                                method="POST"
+                                                action="{{ route('AccepterInvitationGroupe', [
+                                                    'token' => $invitation->token
+                                                ]) }}"
+                                                onsubmit="return confirm('Confirmez-vous votre souhait de rejoindre ce groupe ?');"
+                                            >
+
+                                                @csrf
+
+                                                <button
+                                                    type="submit"
+                                                    class="p-btn p-btn-primary p-btn-sm"
+                                                >
+                                                    <i class="fa fa-check"></i>
+                                                    Accepter l'invitation
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+
+                                    </div>
+
+                                @empty
+
+                                    <div class="p-empty">
+
+                                        <i class="fa fa-envelope-open-o"></i>
+
+                                        <h4>Aucune invitation en attente</h4>
+
+                                        <p>
+                                            Vous n'avez actuellement aucune invitation de groupe
+                                            à traiter. Lorsqu'un membre vous invitera,
+                                            celle-ci apparaîtra ici.
+                                        </p>
+
+                                    </div>
+
+                                @endforelse
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    {{-- ==================================================
+                        MESSAGES PRIVÉS
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-private-chat">
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">MESSAGERIE PERSONNELLE</div>
+                                    <h3>Mes conversations privées</h3>
+                                    <p>Échanges individuels de démonstration entre participants.</p>
+                                </div>
+                            </div>
+
+                            <div class="p-support-layout">
+                                <div class="p-card p-support-list">
+                                    <button class="p-support-ticket active" data-private-contact="1">
+                                        <strong>Anne-Marie</strong>
+                                        <small>À propos de la prochaine réunion</small>
+                                    </button>
+
+                                    <button class="p-support-ticket" data-private-contact="2">
+                                        <strong>Patrick</strong>
+                                        <small>Une question sur le groupe</small>
+                                    </button>
+                                </div>
+
+                                <div class="p-card p-support-chat">
+                                    <div class="p-chat-toolbar">
+                                        <strong id="privateContactName">Conversation avec Anne-Marie</strong>
+                                        <span class="p-badge p-badge-green">Privé</span>
+                                    </div>
+
+                                    <div class="p-support-chat-body" id="privateChatBody">
+                                        <div class="p-support-line">
+                                            Bonjour, as-tu vu la proposition concernant la réunion ?
+                                        </div>
+                                        <div class="p-support-line mine">
+                                            Oui, je vais la consulter.
+                                        </div>
+                                    </div>
+
+                                    <form class="p-chat-composer" id="privateMessageForm">
+                                        <div class="p-composer-row">
+                                            <textarea
+                                                id="privateMessageInput"
+                                                placeholder="Écrire un message..."
+                                                required
+                                            ></textarea>
+
+                                            <button class="p-btn p-btn-primary" type="submit">
+                                                <i class="fa fa-paper-plane"></i>
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {{-- ==================================================
+                        ASSISTANCE ADMINISTRATIVE
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-support">
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">SERVICE ADMINISTRATIF</div>
+                                    <h3>Contacter l'administration</h3>
+                                    <p>Un espace distinct des discussions entre membres.</p>
+                                </div>
+                                <span class="p-badge p-badge-cyan">Support</span>
+                            </div>
+
+                            <div class="p-support-layout">
+                                <div class="p-card p-support-list">
+                                    <button class="p-support-ticket active" data-support-ticket="1">
+                                        <strong>Problème de compte</strong>
+                                        <small>Demande en cours · #DEMO-001</small>
+                                    </button>
+
+                                    <button class="p-support-ticket" data-support-ticket="2">
+                                        <strong>Question sur une tontine</strong>
+                                        <small>Réponse disponible · #DEMO-002</small>
+                                    </button>
+
+                                    <button class="p-btn p-btn-primary p-btn-sm mt-2" id="newSupportTicket">
+                                        <i class="fa fa-plus"></i> Nouvelle demande
+                                    </button>
+                                </div>
+
+                                <div class="p-card p-support-chat">
+                                    <div class="p-chat-toolbar">
+                                        <strong id="supportTicketTitle">Problème de compte</strong>
+                                        <span class="p-badge p-badge-orange" id="supportTicketStatus">
+                                            En cours
+                                        </span>
+                                    </div>
+
+                                    <div class="p-support-chat-body" id="supportChatBody">
+                                        <div class="p-support-line">
+                                            <strong>Administration</strong><br>
+                                            Bonjour, nous avons bien reçu votre demande.
+                                            Pouvez-vous préciser le problème rencontré ?
+                                        </div>
+
+                                        <div class="p-support-line mine">
+                                            Bonjour, j'aimerais obtenir des informations
+                                            sur la mise à jour de mon compte.
+                                        </div>
+                                    </div>
+
+                                    <form class="p-chat-composer" id="supportMessageForm">
+                                        <div class="p-composer-row">
+                                            <textarea
+                                                id="supportMessageInput"
+                                                placeholder="Répondre à l'administration..."
+                                                required
+                                            ></textarea>
+
+                                            <button class="p-btn p-btn-primary" type="submit">
+                                                <i class="fa fa-paper-plane"></i>
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {{-- ==================================================
+                        MEMBRES ET PROFILS
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-members">
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">ANNUAIRE COMMUNAUTAIRE</div>
+                                    <h3>Les membres de mes groupes</h3>
+                                    <p>Sélectionnez un groupe puis consultez les profils autorisés.</p>
+                                </div>
+                            </div>
+
+                            <div class="p-context">
+                                <div>
+                                    <label>GROUPE À CONSULTER</label>
+                                    <span class="p-muted p-small">
+                                        Les membres affichés changent selon le groupe choisi.
+                                    </span>
+                                </div>
+
+                                <select class="p-control" id="memberGroupSelector">
+                                    <option value="1">Les Bâtisseurs</option>
+                                    <option value="2">Solidarité Plus</option>
+                                </select>
+                            </div>
+
+                            <div class="p-member-grid" id="allMembersGrid"></div>
+                        </div>
+                    </section>
+
+                    {{-- ==================================================
+                        COTISATIONS ET SUIVI
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-finance">
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">SUIVI FINANCIER</div>
+                                    <h3>Mes cotisations</h3>
+                                    <p>Exemples fictifs de contributions dans les groupes.</p>
+                                </div>
+                            </div>
+
+                            <div class="p-context">
+                                <div>
+                                    <label>FILTRER PAR GROUPE</label>
+                                    <span class="p-muted p-small">Sélectionnez une tontine.</span>
+                                </div>
+
+                                <select class="p-control" id="financeGroupSelector">
+                                    <option value="1">Les Bâtisseurs</option>
+                                    <option value="2">Solidarité Plus</option>
+                                </select>
+                            </div>
+
+                            <div class="p-table-wrap">
+                                <table class="p-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Groupe</th>
+                                            <th>Période</th>
+                                            <th>Montant</th>
+                                            <th>Date</th>
+                                            <th>Statut</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="personalFinanceTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    {{-- ==================================================
+                        PROPOSITIONS ET VOTES
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-proposals">
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">PARTICIPATION COLLECTIVE</div>
+                                    <h3>Propositions et votes</h3>
+                                    <p>Retrouvez les propositions des groupes auxquels vous participez.</p>
+                                </div>
+                            </div>
+
+                            <div class="p-context">
+                                <div>
+                                    <label>GROUPE</label>
+                                    <span class="p-muted p-small">Filtrer les propositions.</span>
+                                </div>
+
+                                <select class="p-control" id="proposalGroupSelector">
+                                    <option value="1">Les Bâtisseurs</option>
+                                    <option value="2">Solidarité Plus</option>
+                                </select>
+                            </div>
+
+                            <div id="allProposalList"></div>
+                        </div>
+                    </section>
+
+                    {{-- ==================================================
+                        NOTIFICATIONS
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-notifications">
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">CENTRE DE NOTIFICATIONS</div>
+                                    <h3>Mes notifications</h3>
+                                    <p>Les événements importants de votre compte et de vos groupes.</p>
+                                </div>
+
+                                <button class="p-btn p-btn-sm" id="markNotificationsRead">
+                                    Tout marquer comme lu
+                                </button>
+                            </div>
+
+                            <div id="notificationList">
+
+                                @if($nombreInvitations > 0)
+                                    <div class="p-mini-member">
+                                        <div class="p-mini-avatar">
+                                            <i class="fa fa-envelope"></i>
+                                        </div>
+
+                                        <div>
+                                            <strong>Nouvelle invitation reçue</strong>
+                                            <small>
+                                                {{ optional($premiereInvitation->groupe)->nom ?? 'Groupe communautaire' }}
+                                                ·
+                                                {{ $premiereInvitation->date_envoi
+                                                    ? \Carbon\Carbon::parse($premiereInvitation->date_envoi)->diffForHumans()
+                                                    : 'Récemment' }}
+                                            </small>
+                                        </div>
+
+                                        <span class="p-badge p-badge-cyan">Nouveau</span>
+                                    </div>
+                                @endif
+
+                                <div class="p-mini-member">
+                                    <div class="p-mini-avatar">
+                                        <i class="fa fa-comments"></i>
+                                    </div>
+                                    <div>
+                                        <strong>Nouvelle réponse dans une discussion</strong>
+                                        <small>Les Bâtisseurs · Aujourd'hui</small>
+                                    </div>
+                                    <span class="p-badge p-badge-cyan">Nouveau</span>
+                                </div>
+
+                                <div class="p-mini-member">
+                                    <div class="p-mini-avatar">
+                                        <i class="fa fa-money"></i>
+                                    </div>
+                                    <div>
+                                        <strong>Une cotisation a été validée</strong>
+                                        <small>Solidarité Plus · Hier</small>
+                                    </div>
+                                </div>
+
+                                <div class="p-mini-member">
+                                    <div class="p-mini-avatar">
+                                        <i class="fa fa-shield"></i>
+                                    </div>
+                                    <div>
+                                        <strong>Réponse de l'administration</strong>
+                                        <small>Votre demande de compte · Hier</small>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </section>
+
+                    {{-- ==================================================
+                        DOCUMENTS PERSONNELS
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-documents">
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">DOCUMENTS PERSONNELS</div>
+                                    <h3>Mes pièces justificatives</h3>
+                                    <p>Documents associés à votre identité et à votre compte.</p>
+                                </div>
+                            </div>
 
                             <div class="p-empty">
-
-                                <i class="fa fa-envelope-open-o"></i>
-
-                                <h4>Aucune invitation en attente</h4>
-
+                                <i class="fa fa-folder-open-o"></i>
+                                <h4>Votre espace documentaire</h4>
                                 <p>
-                                    Vous n'avez actuellement aucune invitation de groupe
-                                    à traiter. Lorsqu'un membre vous invitera,
-                                    celle-ci apparaîtra ici.
+                                    Cette rubrique sera raccordée à tes pièces justificatives existantes :
+                                    type, numéro, fichier et date d'expiration.
                                 </p>
-
                             </div>
-
-                        @endforelse
-
-                    </div>
-
-                </div>
-
-            </section>
-
-
-            {{-- ==================================================
-                 MESSAGES PRIVÉS
-            ================================================== --}}
-            <section class="profile-view" id="profile-private-chat">
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">MESSAGERIE PERSONNELLE</div>
-                            <h3>Mes conversations privées</h3>
-                            <p>Échanges individuels de démonstration entre participants.</p>
                         </div>
-                    </div>
+                    </section>
 
-                    <div class="p-support-layout">
-                        <div class="p-card p-support-list">
-                            <button class="p-support-ticket active" data-private-contact="1">
-                                <strong>Anne-Marie</strong>
-                                <small>À propos de la prochaine réunion</small>
-                            </button>
-                            <button class="p-support-ticket" data-private-contact="2">
-                                <strong>Patrick</strong>
-                                <small>Une question sur le groupe</small>
-                            </button>
-                        </div>
-
-                        <div class="p-card p-support-chat">
-                            <div class="p-chat-toolbar">
-                                <strong id="privateContactName">Conversation avec Anne-Marie</strong>
-                                <span class="p-badge p-badge-green">Privé</span>
-                            </div>
-                            <div class="p-support-chat-body" id="privateChatBody">
-                                <div class="p-support-line">Bonjour, as-tu vu la proposition concernant la réunion ?</div>
-                                <div class="p-support-line mine">Oui, je vais la consulter.</div>
-                            </div>
-                            <form class="p-chat-composer" id="privateMessageForm">
-                                <div class="p-composer-row">
-                                    <textarea id="privateMessageInput" placeholder="Écrire un message..." required></textarea>
-                                    <button class="p-btn p-btn-primary" type="submit"><i class="fa fa-paper-plane"></i></button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {{-- ==================================================
-                 ASSISTANCE ADMINISTRATIVE
-            ================================================== --}}
-            <section class="profile-view" id="profile-support">
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">SERVICE ADMINISTRATIF</div>
-                            <h3>Contacter l'administration</h3>
-                            <p>Un espace distinct des discussions entre membres.</p>
-                        </div>
-                        <span class="p-badge p-badge-cyan">Support</span>
-                    </div>
-
-                    <div class="p-support-layout">
-                        <div class="p-card p-support-list">
-                            <button class="p-support-ticket active" data-support-ticket="1">
-                                <strong>Problème de compte</strong>
-                                <small>Demande en cours · #DEMO-001</small>
-                            </button>
-                            <button class="p-support-ticket" data-support-ticket="2">
-                                <strong>Question sur une tontine</strong>
-                                <small>Réponse disponible · #DEMO-002</small>
-                            </button>
-                            <button class="p-btn p-btn-primary p-btn-sm mt-2" id="newSupportTicket">
-                                <i class="fa fa-plus"></i> Nouvelle demande
-                            </button>
-                        </div>
-
-                        <div class="p-card p-support-chat">
-                            <div class="p-chat-toolbar">
-                                <strong id="supportTicketTitle">Problème de compte</strong>
-                                <span class="p-badge p-badge-orange" id="supportTicketStatus">En cours</span>
-                            </div>
-                            <div class="p-support-chat-body" id="supportChatBody">
-                                <div class="p-support-line">
-                                    <strong>Administration</strong><br>
-                                    Bonjour, nous avons bien reçu votre demande. Pouvez-vous préciser le problème rencontré ?
-                                </div>
-                                <div class="p-support-line mine">
-                                    Bonjour, j'aimerais obtenir des informations sur la mise à jour de mon compte.
+                    {{-- ==================================================
+                        SÉCURITÉ ET AIDE
+                    ================================================== --}}
+                    <section class="profile-view" id="profile-security">
+                        <div class="p-card p-panel">
+                            <div class="p-panel-header">
+                                <div>
+                                    <div class="p-kicker">PROTECTION DU COMPTE</div>
+                                    <h3>Sécurité, confidentialité et assistance</h3>
+                                    <p>Les paramètres de protection de votre compte.</p>
                                 </div>
                             </div>
-                            <form class="p-chat-composer" id="supportMessageForm">
-                                <div class="p-composer-row">
-                                    <textarea id="supportMessageInput" placeholder="Répondre à l'administration..." required></textarea>
-                                    <button class="p-btn p-btn-primary" type="submit"><i class="fa fa-paper-plane"></i></button>
+
+                            <div class="p-mini-member">
+                                <div class="p-mini-avatar">
+                                    <i class="fa fa-key"></i>
                                 </div>
-                            </form>
+                                <div>
+                                    <strong>Mot de passe</strong>
+                                    <small>Gestion de votre accès.</small>
+                                </div>
+                                <button class="p-btn p-btn-sm">Consulter</button>
+                            </div>
+
+                            <div class="p-mini-member">
+                                <div class="p-mini-avatar">
+                                    <i class="fa fa-lock"></i>
+                                </div>
+                                <div>
+                                    <strong>Confidentialité</strong>
+                                    <small>Informations personnelles et visibilité.</small>
+                                </div>
+                                <button class="p-btn p-btn-sm">Consulter</button>
+                            </div>
+
+                            <div class="p-mini-member">
+                                <div class="p-mini-avatar">
+                                    <i class="fa fa-question-circle"></i>
+                                </div>
+                                <div>
+                                    <strong>Centre d'aide</strong>
+                                    <small>Questions et demandes d'assistance.</small>
+                                </div>
+                                <button class="p-btn p-btn-sm" data-open-view="profile-support">
+                                    Contacter
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                </div>
-            </section>
+                    </section>
 
-            {{-- ==================================================
-                 MEMBRES ET PROFILS
-            ================================================== --}}
-            <section class="profile-view" id="profile-members">
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">ANNUAIRE COMMUNAUTAIRE</div>
-                            <h3>Les membres de mes groupes</h3>
-                            <p>Sélectionnez un groupe puis consultez les profils autorisés.</p>
-                        </div>
-                    </div>
-
-                    <div class="p-context">
-                        <div>
-                            <label>GROUPE À CONSULTER</label>
-                            <span class="p-muted p-small">Les membres affichés changent selon le groupe choisi.</span>
-                        </div>
-                        <select class="p-control" id="memberGroupSelector">
-                            <option value="1">Les Bâtisseurs</option>
-                            <option value="2">Solidarité Plus</option>
-                        </select>
-                    </div>
-
-                    <div class="p-member-grid" id="allMembersGrid"></div>
-                </div>
-            </section>
-
-            {{-- ==================================================
-                 COTISATIONS ET SUIVI
-            ================================================== --}}
-            <section class="profile-view" id="profile-finance">
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">SUIVI FINANCIER</div>
-                            <h3>Mes cotisations</h3>
-                            <p>Exemples fictifs de contributions dans les groupes.</p>
-                        </div>
-                    </div>
-
-                    <div class="p-context">
-                        <div>
-                            <label>FILTRER PAR GROUPE</label>
-                            <span class="p-muted p-small">Sélectionnez une tontine.</span>
-                        </div>
-                        <select class="p-control" id="financeGroupSelector">
-                            <option value="1">Les Bâtisseurs</option>
-                            <option value="2">Solidarité Plus</option>
-                            <option value="3">Ambition 2027</option>
-                        </select>
-                    </div>
-
-                    <div class="p-table-wrap">
-                        <table class="p-table">
-                            <thead>
-                                <tr><th>Groupe</th><th>Période</th><th>Montant</th><th>Date</th><th>Statut</th></tr>
-                            </thead>
-                            <tbody id="personalFinanceTable"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            {{-- ==================================================
-                 PROPOSITIONS ET VOTES
-            ================================================== --}}
-            <section class="profile-view" id="profile-proposals">
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">PARTICIPATION COLLECTIVE</div>
-                            <h3>Propositions et votes</h3>
-                            <p>Retrouvez les propositions des groupes auxquels vous participez.</p>
-                        </div>
-                    </div>
-                    <div class="p-context">
-                        <div>
-                            <label>GROUPE</label>
-                            <span class="p-muted p-small">Filtrer les propositions.</span>
-                        </div>
-                        <select class="p-control" id="proposalGroupSelector">
-                            <option value="1">Les Bâtisseurs</option>
-                            <option value="2">Solidarité Plus</option>
-                            <option value="3">Ambition 2027</option>
-                        </select>
-                    </div>
-                    <div id="allProposalList"></div>
-                </div>
-            </section>
-
-            {{-- ==================================================
-                 NOTIFICATIONS
-            ================================================== --}}
-            <section class="profile-view" id="profile-notifications">
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">CENTRE DE NOTIFICATIONS</div>
-                            <h3>Mes notifications</h3>
-                            <p>Les événements importants de votre compte et de vos groupes.</p>
-                        </div>
-                        <button class="p-btn p-btn-sm" id="markNotificationsRead">Tout marquer comme lu</button>
-                    </div>
-                    <div id="notificationList">
-                        <div class="p-mini-member"><div class="p-mini-avatar"><i class="fa fa-envelope"></i></div><div><strong>Nouvelle invitation reçue</strong><small>Ambition 2027 · Aujourd'hui</small></div><span class="p-badge p-badge-cyan">Nouveau</span></div>
-                        <div class="p-mini-member"><div class="p-mini-avatar"><i class="fa fa-comments"></i></div><div><strong>Nouvelle réponse dans une discussion</strong><small>Les Bâtisseurs · Aujourd'hui</small></div><span class="p-badge p-badge-cyan">Nouveau</span></div>
-                        <div class="p-mini-member"><div class="p-mini-avatar"><i class="fa fa-money"></i></div><div><strong>Une cotisation a été validée</strong><small>Solidarité Plus · Hier</small></div></div>
-                        <div class="p-mini-member"><div class="p-mini-avatar"><i class="fa fa-shield"></i></div><div><strong>Réponse de l'administration</strong><small>Votre demande de compte · Hier</small></div></div>
-                    </div>
-                </div>
-            </section>
-
-            {{-- ==================================================
-                 DOCUMENTS PERSONNELS
-            ================================================== --}}
-            <section class="profile-view" id="profile-documents">
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">DOCUMENTS PERSONNELS</div>
-                            <h3>Mes pièces justificatives</h3>
-                            <p>Documents associés à votre identité et à votre compte.</p>
-                        </div>
-                    </div>
-                    <div class="p-empty">
-                        <i class="fa fa-folder-open-o"></i>
-                        <h4>Votre espace documentaire</h4>
-                        <p>Cette rubrique sera raccordée à tes pièces justificatives existantes : type, numéro, fichier et date d'expiration.</p>
-                    </div>
-                </div>
-            </section>
-
-            {{-- ==================================================
-                 SÉCURITÉ ET AIDE
-            ================================================== --}}
-            <section class="profile-view" id="profile-security">
-                <div class="p-card p-panel">
-                    <div class="p-panel-header">
-                        <div>
-                            <div class="p-kicker">PROTECTION DU COMPTE</div>
-                            <h3>Sécurité, confidentialité et assistance</h3>
-                            <p>Les paramètres de protection de votre compte.</p>
-                        </div>
-                    </div>
-
-                    <div class="p-mini-member"><div class="p-mini-avatar"><i class="fa fa-key"></i></div><div><strong>Mot de passe</strong><small>Gestion de votre accès.</small></div><button class="p-btn p-btn-sm">Consulter</button></div>
-                    <div class="p-mini-member"><div class="p-mini-avatar"><i class="fa fa-lock"></i></div><div><strong>Confidentialité</strong><small>Informations personnelles et visibilité.</small></div><button class="p-btn p-btn-sm">Consulter</button></div>
-                    <div class="p-mini-member"><div class="p-mini-avatar"><i class="fa fa-question-circle"></i></div><div><strong>Centre d'aide</strong><small>Questions et demandes d'assistance.</small></div><button class="p-btn p-btn-sm" data-open-view="profile-support">Contacter</button></div>
-                </div>
-            </section>
-
-        </main>
-    </div>
-</div>
-</div>
-
-{{-- ==========================================================
-     MODALE DE CONSULTATION D'UN MEMBRE
-     Les informations affichées sont fictives et publiques
-     dans cette maquette.
-========================================================== --}}
-<div class="modal fade" id="pMemberModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Profil du participant</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Fermer">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="d-flex align-items-center mb-3">
-                    <div class="p-avatar mr-3" id="modalMemberInitials">JD</div>
-                    <div>
-                        <h4 id="modalMemberName" style="font-size:15px;font-weight:800;margin:0 0 5px;">Jean-Daniel</h4>
-                        <span class="p-badge p-badge-green" id="modalMemberRole">Membre</span>
-                    </div>
-                </div>
-                <div class="p-profile-detail"><span>Groupe</span><strong id="modalMemberGroup">Les Bâtisseurs</strong></div>
-                <div class="p-profile-detail"><span>Participation depuis</span><strong id="modalMemberSince">Janvier 2026</strong></div>
-                <div class="p-profile-detail"><span>Statut</span><strong id="modalMemberStatus">Actif</strong></div>
-                <div class="p-profile-detail"><span>Contribution</span><strong id="modalMemberContribution">Information de démonstration</strong></div>
-                <div class="p-security-note mt-3" style="color:var(--p-muted);font-size:10px;line-height:1.6;">
-                    <i class="fa fa-lock"></i>
-                    Les coordonnées privées et les pièces justificatives ne sont pas exposées dans cette fiche de démonstration.
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="p-btn" data-dismiss="modal">Fermer</button>
-                <button type="button" class="p-btn p-btn-primary" id="modalPrivateMessage">
-                    <i class="fa fa-comment"></i> Écrire un message
-                </button>
+                </main>
             </div>
         </div>
     </div>
-</div>
+
+    {{-- ==========================================================
+        MODALE DE CONSULTATION D'UN MEMBRE
+        Les informations affichées sont fictives et publiques
+        dans cette maquette.
+    ========================================================== --}}
+    <div class="modal fade" id="pMemberModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Profil du participant</h5>
+
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Fermer">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="p-avatar mr-3" id="modalMemberInitials">JD</div>
+
+                        <div>
+                            <h4
+                                id="modalMemberName"
+                                style="font-size:15px;font-weight:800;margin:0 0 5px;">
+                                Jean-Daniel
+                            </h4>
+
+                            <span class="p-badge p-badge-green" id="modalMemberRole">
+                                Membre
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="p-profile-detail">
+                        <span>Groupe</span>
+                        <strong id="modalMemberGroup">Les Bâtisseurs</strong>
+                    </div>
+
+                    <div class="p-profile-detail">
+                        <span>Participation depuis</span>
+                        <strong id="modalMemberSince">Janvier 2026</strong>
+                    </div>
+
+                    <div class="p-profile-detail">
+                        <span>Statut</span>
+                        <strong id="modalMemberStatus">Actif</strong>
+                    </div>
+
+                    <div class="p-profile-detail">
+                        <span>Contribution</span>
+                        <strong id="modalMemberContribution">Information de démonstration</strong>
+                    </div>
+
+                    <div class="p-security-note mt-3" style="color:var(--p-muted);font-size:10px;line-height:1.6;">
+                        <i class="fa fa-lock"></i>
+                        Les coordonnées privées et les pièces justificatives ne sont pas exposées
+                        dans cette fiche de démonstration.
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="p-btn" data-dismiss="modal">
+                        Fermer
+                    </button>
+
+                    <button type="button" class="p-btn p-btn-primary" id="modalPrivateMessage">
+                        <i class="fa fa-comment"></i> Écrire un message
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
 
 @endsection
 
 
+
 @section('footer')
-    <script>
+<script>
     (function () {
         'use strict';
 
@@ -3188,11 +3539,6 @@
 
             /* ==========================================================
             2. SÉCURISATION DE LA MODALE PROFIL
-
-            IMPORTANT :
-            - Ne pas utiliser notre fonction $() comme jQuery.
-            - Bootstrap 4 gère lui-même le backdrop.
-            - Aucun nettoyage manuel du backdrop.
             ========================================================== */
 
             const memberModal = $('#pMemberModal');
@@ -3205,10 +3551,6 @@
                 window.jQuery(memberModal).on(
                     'hidden.bs.modal',
                     function () {
-                        // Bootstrap gère normalement le nettoyage.
-                        // On vérifie uniquement que la page n'est pas
-                        // restée verrouillée après la fermeture.
-
                         if (!document.querySelector('.modal.show')) {
                             document.body.classList.remove('modal-open');
                         }
@@ -3218,13 +3560,6 @@
 
             /* ==========================================================
             3. DONNÉES FICTIVES DES GROUPES
-
-            Seuls les groupes accessibles sont présents ici.
-            Les invitations en attente restent séparées.
-
-            FUTUR LARAVEL :
-            Charger uniquement les groupes dont l'utilisateur
-            possède une adhésion effective.
             ========================================================== */
 
             const groups = {
@@ -3254,18 +3589,6 @@
                     role: 'Membre'
                 }
             };
-
-            const pendingInvitations = [
-                {
-                    id: 3,
-                    name: 'Ambition 2027',
-                    description: 'Un projet communautaire en phase de préparation.',
-                    members: 5,
-                    amount: '15 000',
-                    period: 'Mensuelle',
-                    status: 'Invitation en attente'
-                }
-            ];
 
             let selectedGroupId = '1';
             let selectedGroupTab = 'group-discussions';
@@ -3455,8 +3778,12 @@
             const groupDirectory = $('#groupDirectory');
 
             groupDirectory?.addEventListener('click', function (event) {
+                const target = event.target;
+
+                if (!(target instanceof Element)) return;
+
                 const favoriteButton =
-                    event.target.closest('[data-favorite-group]');
+                    target.closest('[data-favorite-group]');
 
                 if (favoriteButton) {
                     const id = String(favoriteButton.dataset.favoriteGroup);
@@ -3474,7 +3801,7 @@
                 }
 
                 const openButton =
-                    event.target.closest('[data-open-group]');
+                    target.closest('[data-open-group]');
 
                 if (openButton) {
                     selectGroup(openButton.dataset.openGroup, true);
@@ -3758,9 +4085,6 @@
 
             /* ==========================================================
             9. NAVIGATION ENTRE LES RUBRIQUES
-
-            Pas de verrou synchrone.
-            Une rubrique déjà active peut être actualisée.
             ========================================================== */
 
             let currentViewId = null;
@@ -3820,16 +4144,10 @@
                         break;
                 }
 
-                // Pas d'animation de défilement répétée.
                 if (viewChanged) {
                     window.scrollTo(0, 0);
                 }
             }
-
-            /*
-            * Un seul gestionnaire centralisé.
-            * La navigation classique est prioritaire.
-            */
 
             document.addEventListener('click', function (event) {
                 const target = event.target;
@@ -3917,12 +4235,6 @@
                 updateGroupInformation();
                 resetReplyIndicator();
                 renderGroupDirectory();
-
-                /*
-                * Actualisation systématique du contexte du groupe.
-                * Cette opération est effectuée même si la rubrique
-                * de destination est déjà ouverte.
-                */
 
                 renderCurrentGroup();
                 openGroupTab('group-discussions');
@@ -4193,7 +4505,11 @@
             });
 
             $('#groupMessages')?.addEventListener('click', function (event) {
-                const button = event.target.closest('[data-reply-id]');
+                const target = event.target;
+
+                if (!(target instanceof Element)) return;
+
+                const button = target.closest('[data-reply-id]');
 
                 if (!button) return;
 
@@ -4417,13 +4733,6 @@
 
                 if (!modal) return;
 
-                /*
-                * Bootstrap 4 gère l'ouverture, le backdrop et
-                * le verrouillage du défilement.
-                *
-                * On ne fait aucun affichage manuel de secours.
-                */
-
                 if (
                     window.jQuery &&
                     typeof window.jQuery.fn.modal === 'function'
@@ -4449,7 +4758,11 @@
                 if (!container) return;
 
                 container.addEventListener('click', function (event) {
-                    const button = event.target.closest('[data-member-id]');
+                    const target = event.target;
+
+                    if (!(target instanceof Element)) return;
+
+                    const button = target.closest('[data-member-id]');
 
                     if (button) {
                         openMemberProfile(button.dataset.memberId);
@@ -4619,7 +4932,11 @@
                 if (!container) return;
 
                 container.addEventListener('click', function (event) {
-                    const button = event.target.closest(
+                    const target = event.target;
+
+                    if (!(target instanceof Element)) return;
+
+                    const button = target.closest(
                         '[data-vote-proposal]'
                     );
 
@@ -4808,85 +5125,6 @@
                     row.appendChild(statusCell);
                     container.appendChild(row);
                 });
-            }
-
-            /* ==========================================================
-            17. INVITATIONS
-            ========================================================== */
-
-            const invitationList = $('#invitationList');
-
-            invitationList?.addEventListener('click', function (event) {
-                const button = event.target.closest('.invitation-action');
-
-                if (!button) return;
-
-                const card = button.closest('.p-group-card');
-
-                if (!card) return;
-
-                const action = button.dataset.action;
-                const groupName =
-                    $('h4', card)?.textContent || 'Invitation';
-
-                card.replaceChildren();
-
-                const result = element('div', 'p-empty');
-
-                const icon = element(
-                    'i',
-                    'fa ' + (
-                        action === 'accept'
-                            ? 'fa-check-circle'
-                            : 'fa-times-circle'
-                    )
-                );
-
-                const title = element(
-                    'h4',
-                    '',
-                    action === 'accept'
-                        ? 'Demande enregistrée'
-                        : 'Invitation refusée'
-                );
-
-                const description = element(
-                    'p',
-                    '',
-                    action === 'accept'
-                        ? groupName + ' : votre réponse est simulée. L’accès au groupe nécessitera une validation effective.'
-                        : groupName + ' : ce refus est uniquement enregistré dans la démonstration.'
-                );
-
-                result.append(icon, title, description);
-                card.appendChild(result);
-
-                updateInvitationMetric();
-
-                showLocalNotice(
-                    action === 'accept'
-                        ? 'Réponse enregistrée dans la démonstration.'
-                        : 'Invitation refusée dans la démonstration.'
-                );
-
-                // FUTUR LARAVEL :
-                // Envoyer la réponse à l'invitation.
-                // L'accès au groupe dépendra du statut réel de l'adhésion.
-            });
-
-            function updateInvitationMetric() {
-                if (!invitationList) return;
-
-                const remaining = $$('.invitation-action[data-action="accept"]',
-                    invitationList).length;
-
-                const navBadge = $(
-                    '.p-nav[data-view="profile-invitations"] .p-badge'
-                );
-
-                if (navBadge) {
-                    navBadge.textContent = remaining;
-                }
             }
 
             /* ==========================================================
@@ -5292,7 +5530,6 @@
             renderSupportConversation();
 
             updateUnreadMetric();
-            updateInvitationMetric();
 
             $$('.p-chat-filter').forEach(button => {
                 button.classList.toggle(
@@ -5350,9 +5587,10 @@
                 - Charger les cotisations et leurs statuts réels.
 
             6. INVITATIONS
-                - Traiter les réponses côté serveur.
-                - Ne donner accès au groupe qu'après validation
-                    effective de l'adhésion.
+                - Les invitations sont chargées par Laravel.
+                - Les réponses sont traitées par le contrôleur.
+                - L'adhésion est créée côté serveur uniquement.
+                - L'accès au groupe dépend de la validation effective.
 
             7. MESSAGERIE PRIVÉE
                 - Contrôler les autorisations entre utilisateurs.
@@ -5373,5 +5611,13 @@
         });
 
     })();
-    </script>
+</script>
+
+{{-- ==========================================================
+     INCLUSION — SCRIPT DE CONFIRMATION DES INVITATIONS
+========================================================== --}}
+
+@include('dependances.templates.admins.gestions.communautes.profils._includes.script-invitation')
+
 @endsection
+
