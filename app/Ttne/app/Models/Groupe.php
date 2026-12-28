@@ -216,7 +216,7 @@ class Groupe extends Model
     public function membres(): HasMany
     {
         return $this->hasMany(
-            GroupeMembre::class,
+            MembreGroupe::class,
             'groupe_id'
         );
     }
@@ -239,4 +239,37 @@ class Groupe extends Model
             'groupe_id'
         );
     }
+    /*
+|--------------------------------------------------------------------------
+| MEMBRES ACTIFS
+|--------------------------------------------------------------------------
+*/
+
+public function membresActifs(): HasMany
+{
+    return $this->membres()
+        ->where('supprimer', 0)
+        ->whereHas('statut', function ($query) {
+            $query->where('code', 'S-GM-ACTIF')
+                ->where('supprimer', 0)
+                ->where('is_active', 1);
+        });
+}
+
+/*
+|--------------------------------------------------------------------------
+| INVITATIONS EN ATTENTE
+|--------------------------------------------------------------------------
+*/
+
+public function invitationsEnAttente(): HasMany
+{
+    return $this->invitations()
+        ->where('supprimer', 0)
+        ->whereHas('statut', function ($query) {
+            $query->where('code', 'S-GI-ATTENTE')
+                ->where('supprimer', 0)
+                ->where('is_active', 1);
+        });
+}
 }

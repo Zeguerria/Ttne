@@ -1932,6 +1932,7 @@
 @section('corps')
 
     @php
+
         /*
         |--------------------------------------------------------------------------
         | UTILISATEUR CONNECTÉ
@@ -1957,17 +1958,89 @@
 
         $invitationsRecues = $invitationsRecues ?? collect();
 
-        $nombreInvitations = (int) ($nombreInvitations ?? $invitationsRecues->count());
-
-        /*
-        |--------------------------------------------------------------------------
-        | PREMIÈRE INVITATION DISPONIBLE
-        |--------------------------------------------------------------------------
-        */
+        $nombreInvitations = (int) (
+            $nombreInvitations ?? $invitationsRecues->count()
+        );
 
         $premiereInvitation = $invitationsRecues->first();
 
+        /*
+|--------------------------------------------------------------------------
+| GROUPES DE L'UTILISATEUR
+|--------------------------------------------------------------------------
+*/
+
+$groupesUtilisateur = $groupesUtilisateur ?? collect();
+
+/*
+|--------------------------------------------------------------------------
+| GROUPES ACCESSIBLES
+|--------------------------------------------------------------------------
+|
+| Les brouillons restent visibles dans Mes tontines
+| et dans la vue d'ensemble.
+|
+| Ils ne sont pas proposés dans les espaces opérationnels.
+|
+*/
+
+$groupesAccessibles = $groupesUtilisateur
+    ->filter(function ($groupe) {
+        return ($groupe->statut->code ?? null) !== 'S-G-BROUILLON';
+    })
+    ->values();
+
+/*
+|--------------------------------------------------------------------------
+| COMPTEURS
+|--------------------------------------------------------------------------
+*/
+
+$nombreGroupes = $groupesUtilisateur->count();
+
+$nombreGroupesActifs = $groupesUtilisateur
+    ->filter(function ($groupe) {
+        return ($groupe->statut->code ?? null) === 'S-G-ACTIF';
+    })
+    ->count();
+
+/*
+|--------------------------------------------------------------------------
+| PREMIER GROUPE ACCESSIBLE
+|--------------------------------------------------------------------------
+*/
+
+$premierGroupeAccessible = $groupesAccessibles->first();
+
+/*
+|--------------------------------------------------------------------------
+| FORMATAGE DES STATUTS
+|--------------------------------------------------------------------------
+*/
+
+$classeStatutGroupe = function ($code) {
+    return match ($code) {
+        'S-G-ACTIF'     => 'p-badge-green',
+        'S-G-SUSPENDU'  => 'p-badge-orange',
+        'S-G-TERMINE'   => 'p-badge-cyan',
+        'S-G-BROUILLON' => 'p-badge-orange',
+        default         => '',
+    };
+};
+
+/*
+|--------------------------------------------------------------------------
+| PARTICIPATION DE L'UTILISATEUR
+|--------------------------------------------------------------------------
+*/
+
+$obtenirParticipation = function ($groupe) use ($profileUser) {
+    return $groupe->membres
+        ->firstWhere('utilisateur_id', $profileUser->id);
+};
+
     @endphp
+
 
     <div class="profile-page">
         <div class="profile-container">
@@ -2020,35 +2093,34 @@
                 <div class="profile-metrics">
 
                     <div class="p-card p-metric">
-                        <div class="p-metric-label">
-                            TONTINES
-                            <span class="p-metric-icon"><i class="fa fa-users"></i></span>
-                        </div>
-                        <strong id="metricGroups">2</strong>
-                        <small>Groupes de démonstration</small>
-                    </div>
+    <div class="p-metric-label">
+        TONTINES
+        <span class="p-metric-icon">
+            <i class="fa fa-users"></i>
+        </span>
+    </div>
 
-                    <div class="p-card p-metric">
-                        <div class="p-metric-label">
-                            GROUPES ACTIFS
-                            <span class="p-metric-icon"><i class="fa fa-check-circle"></i></span>
-                        </div>
-                        <strong id="metricActiveGroups">2</strong>
-                        <small>Statut fictif de démonstration</small>
-                    </div>
+    <strong id="metricGroups">{{ $nombreGroupes }}</strong>
+    <small>Groupes et brouillons</small>
+</div>
 
-                    <div class="p-card p-metric">
-                        <div class="p-metric-label">
-                            INVITATIONS
-                            <span class="p-metric-icon"><i class="fa fa-envelope"></i></span>
-                        </div>
+<div class="p-card p-metric">
+    <div class="p-metric-label">
+        GROUPES ACTIFS
+        <span class="p-metric-icon">
+            <i class="fa fa-check-circle"></i>
+        </span>
+    </div>
 
-                        <strong id="metricInvitations">{{ $nombreInvitations }}</strong>
+    <strong id="metricActiveGroups">{{ $nombreGroupesActifs }}</strong>
+    <small>Groupes opérationnels</small>
+</div>
 
-                        <small>
-                            {{ $nombreInvitations > 0 ? 'Invitation(s) en attente' : 'Aucune invitation en attente' }}
-                        </small>
-                    </div>
+                    {{-- COMPTEUR DES INVITATIONS --}}
+                    @include(
+                        'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-compteur',
+                        ['emplacement' => 'metric']
+                    )
 
                     <div class="p-card p-metric">
                         <div class="p-metric-label">
@@ -2084,16 +2156,11 @@
                         <i class="fa fa-users"></i> Mes tontines
                     </button>
 
-                    <button class="p-nav" data-view="profile-invitations">
-                        <i class="fa fa-envelope-open"></i>
-                        Mes invitations
-
-                        @if($nombreInvitations > 0)
-                            <span class="p-badge p-badge-orange">
-                                {{ $nombreInvitations }}
-                            </span>
-                        @endif
-                    </button>
+                    {{-- NAVIGATION DES INVITATIONS --}}
+                    @include(
+                        'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-compteur',
+                        ['emplacement' => 'menu']
+                    )
 
                     <div class="p-nav-separator"></div>
                     <div class="p-nav-title">Communication</div>
@@ -2159,89 +2226,37 @@
                                 <span class="p-badge p-badge-green">Compte connecté</span>
                             </div>
 
+
                             <div class="p-group-grid">
 
-                                <div class="p-group-card">
-                                    <div class="p-group-head">
-                                        <div class="p-group-icon"><i class="fa fa-handshake-o"></i></div>
-                                        <span class="p-badge p-badge-green">Actif</span>
-                                    </div>
-                                    <h4>Les Bâtisseurs</h4>
-                                    <p>Une communauté dédiée à l'entraide et à l'épargne collective.</p>
-                                    <div class="p-group-meta">
-                                        <span><i class="fa fa-users"></i> 12 membres</span>
-                                        <span><i class="fa fa-comments"></i> 8 messages</span>
-                                    </div>
-                                    <div class="p-group-footer">
-                                        <small class="p-muted">Rôle : Créateur</small>
-                                        <button class="p-btn p-btn-sm p-btn-primary" data-select-group="1">
-                                            Ouvrir <i class="fa fa-arrow-right"></i>
-                                        </button>
-                                    </div>
-                                </div>
+                                @forelse($groupesUtilisateur as $groupe)
 
-                                <div class="p-group-card">
-                                    <div class="p-group-head">
-                                        <div class="p-group-icon"><i class="fa fa-leaf"></i></div>
-                                        <span class="p-badge p-badge-green">Actif</span>
-                                    </div>
-                                    <h4>Solidarité Plus</h4>
-                                    <p>Un groupe d'entraide autour des cotisations et projets communs.</p>
-                                    <div class="p-group-meta">
-                                        <span><i class="fa fa-users"></i> 8 membres</span>
-                                        <span><i class="fa fa-comments"></i> 3 messages</span>
-                                    </div>
-                                    <div class="p-group-footer">
-                                        <small class="p-muted">Rôle : Membre</small>
-                                        <button class="p-btn p-btn-sm p-btn-primary" data-select-group="2">
-                                            Ouvrir <i class="fa fa-arrow-right"></i>
-                                        </button>
-                                    </div>
-                                </div>
+                                    @include(
+                                            'dependances.templates.admins.gestions.communautes.profils._includes.groupes.groupe-carte',
+                                            ['groupe' => $groupe, 'emplacement' => 'overview']
+                                        )
 
-                                @if($premiereInvitation)
-                                    <div class="p-group-card">
-                                        <div class="p-group-head">
-                                            <div class="p-group-icon">
-                                                <i class="fa fa-envelope-open"></i>
-                                            </div>
-                                            <span class="p-badge p-badge-orange">Invitation</span>
-                                        </div>
+                                    @empty
 
-                                        <h4>
-                                            {{ optional($premiereInvitation->groupe)->nom ?? 'Groupe indisponible' }}
-                                        </h4>
-
+                                    <div class="p-empty">
+                                        <i class="fa fa-users"></i>
+                                        <h4>Aucune tontine pour le moment</h4>
                                         <p>
-                                            Vous avez reçu une invitation pour rejoindre cette communauté.
+                                            Vous n'avez encore rejoint aucun groupe.
+                                            Vos futures tontines apparaîtront ici.
                                         </p>
-
-                                        <div class="p-group-meta">
-                                            <span>
-                                                <i class="fa fa-user"></i>
-                                                Invitation reçue
-                                            </span>
-                                            <span>
-                                                <i class="fa fa-clock-o"></i>
-                                                En attente de réponse
-                                            </span>
-                                        </div>
-
-                                        <div class="p-group-footer">
-                                            <small class="p-muted">Rôle : Non membre</small>
-
-                                            <button
-                                                class="p-btn p-btn-sm"
-                                                type="button"
-                                                data-open-view="profile-invitations">
-                                                Voir l'invitation
-                                                <i class="fa fa-arrow-right"></i>
-                                            </button>
-                                        </div>
                                     </div>
-                                @endif
+
+                                @endforelse
+
+                                {{-- APERÇU D'INVITATION --}}
+                                @include(
+                                    'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-apercu',
+                                    ['emplacement' => 'overview']
+                                )
 
                             </div>
+
                         </div>
 
                         <div class="p-card p-panel">
@@ -2260,24 +2275,11 @@
                                 </div>
                             </div>
 
-                            @if($nombreInvitations > 0)
-                                <div class="p-mini-member">
-                                    <div class="p-mini-avatar">
-                                        <i class="fa fa-envelope"></i>
-                                    </div>
-                                    <div>
-                                        <strong>
-                                            Nouvelle invitation reçue :
-                                            {{ optional($premiereInvitation->groupe)->nom ?? 'Groupe communautaire' }}
-                                        </strong>
-                                        <small>
-                                            {{ $premiereInvitation->date_envoi
-                                                ? \Carbon\Carbon::parse($premiereInvitation->date_envoi)->diffForHumans()
-                                                : 'Récemment' }}
-                                        </small>
-                                    </div>
-                                </div>
-                            @endif
+                            {{-- ACTIVITÉ LIÉE AUX INVITATIONS --}}
+                            @include(
+                                'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-apercu',
+                                ['emplacement' => 'activite']
+                            )
 
                             <div class="p-mini-member">
                                 <div class="p-mini-avatar"><i class="fa fa-money"></i></div>
@@ -2353,101 +2355,8 @@
                     {{-- ==================================================
                         MES TONTINES
                     ================================================== --}}
-                    <section class="profile-view" id="profile-groups">
-                        <div class="p-card p-panel">
-                            <div class="p-panel-header">
-                                <div>
-                                    <div class="p-kicker">MES COMMUNAUTÉS</div>
-                                    <h3>Mes tontines et groupes</h3>
-                                    <p>Chaque groupe possède son espace indépendant.</p>
-                                </div>
-                                <span class="p-badge p-badge-cyan">2 groupes de démonstration</span>
-                            </div>
 
-                            <div class="p-group-grid">
-
-                                <div class="p-group-card">
-                                    <div class="p-group-head">
-                                        <div class="p-group-icon"><i class="fa fa-handshake-o"></i></div>
-                                        <span class="p-badge p-badge-green">Actif</span>
-                                    </div>
-                                    <h4>Les Bâtisseurs</h4>
-                                    <p>Entraide, épargne et projets communs.</p>
-                                    <div class="p-group-meta">
-                                        <span><i class="fa fa-users"></i> 12 membres</span>
-                                        <span><i class="fa fa-calendar"></i> Mensuelle</span>
-                                        <span><i class="fa fa-money"></i> 25 000 FCFA</span>
-                                    </div>
-                                    <div class="p-group-footer">
-                                        <small class="p-muted">Créateur</small>
-                                        <button class="p-btn p-btn-primary p-btn-sm" data-select-group="1">
-                                            Accéder au groupe
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div class="p-group-card">
-                                    <div class="p-group-head">
-                                        <div class="p-group-icon"><i class="fa fa-leaf"></i></div>
-                                        <span class="p-badge p-badge-green">Actif</span>
-                                    </div>
-                                    <h4>Solidarité Plus</h4>
-                                    <p>Une communauté de solidarité et de participation.</p>
-                                    <div class="p-group-meta">
-                                        <span><i class="fa fa-users"></i> 8 membres</span>
-                                        <span><i class="fa fa-calendar"></i> Hebdomadaire</span>
-                                        <span><i class="fa fa-money"></i> 10 000 FCFA</span>
-                                    </div>
-                                    <div class="p-group-footer">
-                                        <small class="p-muted">Membre</small>
-                                        <button class="p-btn p-btn-primary p-btn-sm" data-select-group="2">
-                                            Accéder au groupe
-                                        </button>
-                                    </div>
-                                </div>
-
-                                @if($premiereInvitation)
-                                    <div class="p-group-card">
-                                        <div class="p-group-head">
-                                            <div class="p-group-icon">
-                                                <i class="fa fa-envelope-open"></i>
-                                            </div>
-                                            <span class="p-badge p-badge-orange">Invitation reçue</span>
-                                        </div>
-
-                                        <h4>
-                                            {{ optional($premiereInvitation->groupe)->nom ?? 'Groupe indisponible' }}
-                                        </h4>
-
-                                        <p>
-                                            Ce groupe vous a envoyé une invitation.
-                                            Vous devez l'accepter avant de devenir membre.
-                                        </p>
-
-                                        <div class="p-group-meta">
-                                            <span>
-                                                <i class="fa fa-clock-o"></i>
-                                                En attente de réponse
-                                            </span>
-                                        </div>
-
-                                        <div class="p-group-footer">
-                                            <small class="p-muted">Pas encore membre</small>
-
-                                            <button
-                                                class="p-btn p-btn-sm"
-                                                type="button"
-                                                data-open-view="profile-invitations">
-                                                Consulter l'invitation
-                                                <i class="fa fa-arrow-right"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                @endif
-
-                            </div>
-                        </div>
-                    </section>
+                    @include('dependances.templates.admins.gestions.communautes.profils._includes.groupes.groupe-liste')
 
                     {{-- ==================================================
                         ESPACE DE TRAVAIL DU GROUPE
@@ -2474,7 +2383,8 @@
                                     </div>
 
                                     <span class="p-directory-count" id="directoryGroupCount">
-                                        2 groupes accessibles
+                                        {{ $groupesAccessibles->count() }}
+                                        {{ $groupesAccessibles->count() > 1 ? 'groupes accessibles' : 'groupe accessible' }}
                                     </span>
                                 </div>
 
@@ -2535,8 +2445,27 @@
                             <div>
                                 <label>CHANGER DE GROUPE</label>
                                 <select class="p-control" id="groupSelector">
-                                    <option value="1">Les Bâtisseurs</option>
-                                    <option value="2">Solidarité Plus</option>
+                                    <option value="">Sélectionner un groupe</option>
+
+                                  
+
+                                    @foreach($groupesAccessibles as $groupe)
+                                        @php
+                                            $statutCode = $groupe->statut->code ?? null;
+                                        @endphp
+
+                                        <option value="{{ $groupe->id }}">
+                                            {{ $groupe->nom }}
+
+                                            @if($statutCode === 'S-G-SUSPENDU')
+                                                (Suspendu)
+                                            @elseif($statutCode === 'S-G-TERMINE')
+                                                (Terminé)
+                                            @elseif($statutCode === 'S-G-BROUILLON')
+                                                (En préparation)
+                                            @endif
+                                        </option>
+                                    @endforeach
                                 </select>
                             </div>
 
@@ -2781,178 +2710,11 @@
 
                     {{-- ==================================================
                         INVITATIONS REÇUES
+                        CONTENU DÉPORTÉ DANS UN INCLUDE
                     ================================================== --}}
-                    <section class="profile-view" id="profile-invitations">
-
-                        <div class="p-card p-panel">
-
-                            <div class="p-panel-header">
-
-                                <div>
-                                    <div class="p-kicker">INVITATIONS REÇUES</div>
-
-                                    <h3>Rejoindre une communauté</h3>
-
-                                    <p>
-                                        Consultez les invitations qui vous ont été adressées
-                                        et choisissez librement de rejoindre ou non un groupe.
-                                    </p>
-                                </div>
-
-                                <span class="p-badge p-badge-orange">
-                                    {{ $nombreInvitations }} en attente
-                                </span>
-
-                            </div>
-
-                            <div id="invitationList">
-
-                                @forelse($invitationsRecues as $invitation)
-
-                                    <div class="p-group-card mb-3">
-
-                                        {{-- EN-TÊTE --}}
-
-                                        <div class="p-group-head">
-
-                                            <div>
-
-                                                <h4>
-                                                    {{ optional($invitation->groupe)->nom ?? 'Groupe indisponible' }}
-                                                </h4>
-
-                                                <p>
-                                                    Invitation envoyée par
-
-                                                    @if($invitation->invitant)
-
-                                                        {{ trim(
-                                                            ($invitation->invitant->prenom ?? '') . ' ' .
-                                                            ($invitation->invitant->name ?? '')
-                                                        ) }}
-
-                                                    @else
-
-                                                        Utilisateur inconnu
-
-                                                    @endif
-                                                </p>
-
-                                            </div>
-
-                                            <span class="p-badge p-badge-orange">
-                                                En attente
-                                            </span>
-
-                                        </div>
-
-                                        {{-- DESCRIPTION DU GROUPE --}}
-
-                                        @if(optional($invitation->groupe)->description)
-
-                                            <p class="p-muted">
-                                                {{ $invitation->groupe->description }}
-                                            </p>
-
-                                        @endif
-
-                                        {{-- INFORMATIONS --}}
-
-                                        <div class="p-group-meta">
-
-                                            <span>
-                                                <i class="fa fa-calendar"></i>
-                                                Reçue le
-
-                                                {{ $invitation->date_envoi
-                                                    ? \Carbon\Carbon::parse($invitation->date_envoi)->format('d/m/Y à H:i')
-                                                    : 'Date inconnue' }}
-                                            </span>
-
-                                            @if($invitation->date_expiration)
-
-                                                <span>
-                                                    <i class="fa fa-clock-o"></i>
-                                                    Expire le
-
-                                                    {{ \Carbon\Carbon::parse($invitation->date_expiration)->format('d/m/Y à H:i') }}
-                                                </span>
-
-                                            @endif
-
-                                        </div>
-
-                                        {{-- ACTIONS --}}
-
-                                        <div class="p-group-footer">
-
-                                            <form
-                                                method="POST"
-                                                action="{{ route('RefuserInvitationGroupe', [
-                                                    'token' => $invitation->token
-                                                ]) }}"
-                                                onsubmit="return confirm('Voulez-vous vraiment refuser cette invitation ?');"
-                                            >
-
-                                                @csrf
-
-                                                <button
-                                                    type="submit"
-                                                    class="p-btn p-btn-danger p-btn-sm"
-                                                >
-                                                    <i class="fa fa-times"></i>
-                                                    Refuser
-                                                </button>
-
-                                            </form>
-
-                                            <form
-                                                method="POST"
-                                                action="{{ route('AccepterInvitationGroupe', [
-                                                    'token' => $invitation->token
-                                                ]) }}"
-                                                onsubmit="return confirm('Confirmez-vous votre souhait de rejoindre ce groupe ?');"
-                                            >
-
-                                                @csrf
-
-                                                <button
-                                                    type="submit"
-                                                    class="p-btn p-btn-primary p-btn-sm"
-                                                >
-                                                    <i class="fa fa-check"></i>
-                                                    Accepter l'invitation
-                                                </button>
-
-                                            </form>
-
-                                        </div>
-
-                                    </div>
-
-                                @empty
-
-                                    <div class="p-empty">
-
-                                        <i class="fa fa-envelope-open-o"></i>
-
-                                        <h4>Aucune invitation en attente</h4>
-
-                                        <p>
-                                            Vous n'avez actuellement aucune invitation de groupe
-                                            à traiter. Lorsqu'un membre vous invitera,
-                                            celle-ci apparaîtra ici.
-                                        </p>
-
-                                    </div>
-
-                                @endforelse
-
-                            </div>
-
-                        </div>
-
-                    </section>
+                    @include(
+                        'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-liste'
+                    )
 
                     {{-- ==================================================
                         MESSAGES PRIVÉS
@@ -3105,8 +2867,18 @@
                                 </div>
 
                                 <select class="p-control" id="memberGroupSelector">
-                                    <option value="1">Les Bâtisseurs</option>
-                                    <option value="2">Solidarité Plus</option>
+                                    <option value="">Sélectionner un groupe</option>
+
+                                    @foreach($groupesAccessibles as $groupe)
+                                        <option value="{{ $groupe->id }}">
+                                            {{ $groupe->nom }}
+                                            @if($groupe->statut->code === 'S-G-SUSPENDU')
+                                                (Suspendu)
+                                            @elseif($groupe->statut->code === 'S-G-TERMINE')
+                                                (Terminé)
+                                            @endif
+                                        </option>
+                                    @endforeach
                                 </select>
                             </div>
 
@@ -3134,8 +2906,18 @@
                                 </div>
 
                                 <select class="p-control" id="financeGroupSelector">
-                                    <option value="1">Les Bâtisseurs</option>
-                                    <option value="2">Solidarité Plus</option>
+                                    <option value="">Sélectionner un groupe</option>
+
+                                    @foreach($groupesAccessibles as $groupe)
+                                        <option value="{{ $groupe->id }}">
+                                            {{ $groupe->nom }}
+                                            @if($groupe->statut->code === 'S-G-SUSPENDU')
+                                                (Suspendu)
+                                            @elseif($groupe->statut->code === 'S-G-TERMINE')
+                                                (Terminé)
+                                            @endif
+                                        </option>
+                                    @endforeach
                                 </select>
                             </div>
 
@@ -3176,8 +2958,18 @@
                                 </div>
 
                                 <select class="p-control" id="proposalGroupSelector">
-                                    <option value="1">Les Bâtisseurs</option>
-                                    <option value="2">Solidarité Plus</option>
+                                    <option value="">Sélectionner un groupe</option>
+
+                                    @foreach($groupesAccessibles as $groupe)
+                                        <option value="{{ $groupe->id }}">
+                                            {{ $groupe->nom }}
+                                            @if($groupe->statut->code === 'S-G-SUSPENDU')
+                                                (Suspendu)
+                                            @elseif($groupe->statut->code === 'S-G-TERMINE')
+                                                (Terminé)
+                                            @endif
+                                        </option>
+                                    @endforeach
                                 </select>
                             </div>
 
@@ -3204,26 +2996,11 @@
 
                             <div id="notificationList">
 
-                                @if($nombreInvitations > 0)
-                                    <div class="p-mini-member">
-                                        <div class="p-mini-avatar">
-                                            <i class="fa fa-envelope"></i>
-                                        </div>
-
-                                        <div>
-                                            <strong>Nouvelle invitation reçue</strong>
-                                            <small>
-                                                {{ optional($premiereInvitation->groupe)->nom ?? 'Groupe communautaire' }}
-                                                ·
-                                                {{ $premiereInvitation->date_envoi
-                                                    ? \Carbon\Carbon::parse($premiereInvitation->date_envoi)->diffForHumans()
-                                                    : 'Récemment' }}
-                                            </small>
-                                        </div>
-
-                                        <span class="p-badge p-badge-cyan">Nouveau</span>
-                                    </div>
-                                @endif
+                                {{-- NOTIFICATION LIÉE AUX INVITATIONS --}}
+                                @include(
+                                    'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-apercu',
+                                    ['emplacement' => 'notification']
+                                )
 
                                 <div class="p-mini-member">
                                     <div class="p-mini-avatar">
@@ -3420,6 +3197,7 @@
 
 
 
+
 @section('footer')
 <script>
     (function () {
@@ -3559,254 +3337,11 @@
             }
 
             /* ==========================================================
-            3. DONNÉES FICTIVES DES GROUPES
+            MODULE GROUPES
+            Le fichier inclus partage le même scope JavaScript.
             ========================================================== */
 
-            const groups = {
-                1: {
-                    id: 1,
-                    name: 'Les Bâtisseurs',
-                    description: 'Entraide, épargne et projets communs.',
-                    members: 12,
-                    status: 'Actif',
-                    amount: '25 000',
-                    period: 'Mensuelle',
-                    activity: 'Il y a 10 minutes',
-                    unread: 3,
-                    role: 'Créateur'
-                },
-
-                2: {
-                    id: 2,
-                    name: 'Solidarité Plus',
-                    description: 'Une communauté de solidarité et de participation.',
-                    members: 8,
-                    status: 'Actif',
-                    amount: '10 000',
-                    period: 'Hebdomadaire',
-                    activity: 'Il y a 2 heures',
-                    unread: 0,
-                    role: 'Membre'
-                }
-            };
-
-            let selectedGroupId = '1';
-            let selectedGroupTab = 'group-discussions';
-            let selectedChatFilter = 'all';
-            let replyTargetId = null;
-            let selectedMember = null;
-
-            /* ==========================================================
-            4. ANNUAIRE DES GROUPES
-            ========================================================== */
-
-            let favoriteGroups = [];
-            let groupSearchTerm = '';
-            let groupStatusFilter = 'all';
-            let groupSortMode = 'recent';
-            let favoritesOnly = false;
-
-            function renderGroupDirectory() {
-                const container = $('#groupDirectory');
-                const empty = $('#groupDirectoryEmpty');
-
-                if (!container) return;
-
-                container.replaceChildren();
-
-                let list = Object.values(groups).filter(group => {
-                    const search = groupSearchTerm.toLowerCase();
-
-                    const matchesSearch =
-                        group.name.toLowerCase().includes(search) ||
-                        group.description.toLowerCase().includes(search);
-
-                    const matchesStatus =
-                        groupStatusFilter === 'all' ||
-                        group.status.toLowerCase() === groupStatusFilter;
-
-                    const matchesFavorite =
-                        !favoritesOnly ||
-                        favoriteGroups.includes(String(group.id));
-
-                    return matchesSearch &&
-                        matchesStatus &&
-                        matchesFavorite;
-                });
-
-                if (groupSortMode === 'name') {
-                    list.sort((a, b) =>
-                        a.name.localeCompare(b.name, 'fr')
-                    );
-                } else if (groupSortMode === 'unread') {
-                    list.sort((a, b) => b.unread - a.unread);
-                } else if (groupSortMode === 'members') {
-                    list.sort((a, b) => b.members - a.members);
-                } else {
-                    list.sort((a, b) => a.id - b.id);
-                }
-
-                if (!list.length) {
-                    if (empty) empty.style.display = 'block';
-
-                    emptyState(
-                        container,
-                        'fa-users',
-                        'Aucun groupe trouvé',
-                        'Modifiez votre recherche ou vos filtres.'
-                    );
-
-                    return;
-                }
-
-                if (empty) empty.style.display = 'none';
-
-                list.forEach(group => {
-                    const isFavorite =
-                        favoriteGroups.includes(String(group.id));
-
-                    const card = element(
-                        'article',
-                        'p-directory-card' +
-                        (String(group.id) === selectedGroupId ? ' active' : '') +
-                        (isFavorite ? ' favorite' : '')
-                    );
-
-                    card.dataset.groupId = group.id;
-
-                    const top = element('div', 'p-directory-card-top');
-                    const identity = element('div', 'p-directory-title');
-
-                    appendText(identity, 'h4', '', group.name);
-                    appendText(identity, 'small', '', group.role);
-
-                    const unread = element(
-                        'span',
-                        'p-directory-unread',
-                        group.unread > 0
-                            ? group.unread + ' nouveau(x)'
-                            : 'À jour'
-                    );
-
-                    top.append(identity, unread);
-
-                    const description = element(
-                        'p',
-                        '',
-                        group.description
-                    );
-
-                    const metadata = element('div', 'p-group-meta');
-
-                    metadata.append(
-                        element('span', '', group.members + ' membres'),
-                        element('span', '', group.amount + ' FCFA'),
-                        element('span', '', group.period)
-                    );
-
-                    const activity = element(
-                        'small',
-                        'p-muted',
-                        'Activité : ' + group.activity
-                    );
-
-                    const actions = element('div', 'p-directory-actions');
-
-                    const favoriteButton = element(
-                        'button',
-                        'p-favorite-btn',
-                        isFavorite
-                            ? '★ Favori'
-                            : '☆ Ajouter aux favoris'
-                    );
-
-                    favoriteButton.type = 'button';
-                    favoriteButton.dataset.favoriteGroup = group.id;
-                    favoriteButton.setAttribute(
-                        'aria-pressed',
-                        isFavorite ? 'true' : 'false'
-                    );
-
-                    const selectButton = element(
-                        'button',
-                        'p-btn p-btn-sm p-btn-primary',
-                        'Ouvrir le groupe'
-                    );
-
-                    selectButton.type = 'button';
-                    selectButton.dataset.openGroup = group.id;
-
-                    actions.append(favoriteButton, selectButton);
-
-                    card.append(
-                        top,
-                        description,
-                        metadata,
-                        activity,
-                        actions
-                    );
-
-                    container.appendChild(card);
-                });
-            }
-
-            const groupSearch = $('#groupSearch');
-            const groupStatusSelect = $('#groupStatusFilter');
-            const groupSortSelect = $('#groupSort');
-            const favoritesCheckbox = $('#favoritesOnly');
-
-            groupSearch?.addEventListener('input', function () {
-                groupSearchTerm = this.value.trim();
-                renderGroupDirectory();
-            });
-
-            groupStatusSelect?.addEventListener('change', function () {
-                groupStatusFilter = this.value;
-                renderGroupDirectory();
-            });
-
-            groupSortSelect?.addEventListener('change', function () {
-                groupSortMode = this.value;
-                renderGroupDirectory();
-            });
-
-            favoritesCheckbox?.addEventListener('change', function () {
-                favoritesOnly = this.checked;
-                renderGroupDirectory();
-            });
-
-            const groupDirectory = $('#groupDirectory');
-
-            groupDirectory?.addEventListener('click', function (event) {
-                const target = event.target;
-
-                if (!(target instanceof Element)) return;
-
-                const favoriteButton =
-                    target.closest('[data-favorite-group]');
-
-                if (favoriteButton) {
-                    const id = String(favoriteButton.dataset.favoriteGroup);
-
-                    if (favoriteGroups.includes(id)) {
-                        favoriteGroups = favoriteGroups.filter(
-                            item => item !== id
-                        );
-                    } else {
-                        favoriteGroups.push(id);
-                    }
-
-                    renderGroupDirectory();
-                    return;
-                }
-
-                const openButton =
-                    target.closest('[data-open-group]');
-
-                if (openButton) {
-                    selectGroup(openButton.dataset.openGroup, true);
-                }
-            });
+            @include('dependances.templates.admins.gestions.communautes.profils._includes.script-groupe')
 
             /* ==========================================================
             5. MEMBRES PAR GROUPE
@@ -4168,168 +3703,6 @@
                     event.preventDefault();
                     openView(openButton.dataset.openView);
                 }
-            });
-
-            /* ==========================================================
-            10. SÉLECTION ET SYNCHRONISATION DU GROUPE
-            ========================================================== */
-
-            function updateGroupSelectors() {
-                [
-                    '#groupSelector',
-                    '#memberGroupSelector',
-                    '#financeGroupSelector',
-                    '#proposalGroupSelector'
-                ].forEach(selector => {
-                    const select = $(selector);
-
-                    if (!select) return;
-
-                    Array.from(select.options).forEach(option => {
-                        if (option.value && !groups[option.value]) {
-                            option.remove();
-                        }
-                    });
-
-                    select.value = selectedGroupId;
-                });
-            }
-
-            function updateGroupInformation() {
-                const group = groups[selectedGroupId];
-
-                if (!group) return;
-
-                const values = {
-                    '#selectedGroupName': group.name,
-                    '#selectedGroupDescription': group.description,
-                    '#selectedGroupMembers': group.members,
-                    '#selectedGroupStatus': group.status,
-                    '#selectedGroupAmount': group.amount,
-                    '#selectedGroupPeriod': group.period
-                };
-
-                Object.entries(values).forEach(([selector, value]) => {
-                    const node = $(selector);
-
-                    if (node) node.textContent = value;
-                });
-            }
-
-            function selectGroup(groupId, navigate = true) {
-                const id = String(groupId);
-
-                if (!groups[id]) {
-                    showLocalNotice(
-                        'Ce groupe n’est pas encore accessible. Vérifiez vos invitations.'
-                    );
-
-                    openView('profile-invitations');
-                    return;
-                }
-
-                selectedGroupId = id;
-                replyTargetId = null;
-
-                updateGroupSelectors();
-                updateGroupInformation();
-                resetReplyIndicator();
-                renderGroupDirectory();
-
-                renderCurrentGroup();
-                openGroupTab('group-discussions');
-
-                if (navigate) {
-                    openView('profile-group-chat');
-                }
-            }
-
-            [
-                '#groupSelector',
-                '#memberGroupSelector',
-                '#financeGroupSelector',
-                '#proposalGroupSelector'
-            ].forEach(selector => {
-                const select = $(selector);
-
-                if (!select) return;
-
-                select.addEventListener('change', function () {
-                    if (!groups[this.value]) {
-                        this.value = selectedGroupId;
-
-                        showLocalNotice(
-                            'Ce groupe n’est pas accessible.'
-                        );
-
-                        return;
-                    }
-
-                    selectGroup(this.value, false);
-
-                    if (selector === '#memberGroupSelector') {
-                        renderAllMembers();
-                    }
-
-                    if (selector === '#financeGroupSelector') {
-                        renderPersonalFinance();
-                    }
-
-                    if (selector === '#proposalGroupSelector') {
-                        renderAllProposals();
-                    }
-                });
-            });
-
-            $$('[data-select-group]').forEach(button => {
-                button.addEventListener('click', function () {
-                    selectGroup(this.dataset.selectGroup, true);
-                });
-            });
-
-            /* ==========================================================
-            11. SOUS-ONGLETS DU GROUPE
-            ========================================================== */
-
-            function openGroupTab(tabId) {
-                const target = document.getElementById(tabId);
-
-                if (
-                    !target ||
-                    !target.classList.contains('p-group-subview')
-                ) {
-                    return;
-                }
-
-                selectedGroupTab = tabId;
-
-                $$('.p-group-subview').forEach(view => {
-                    view.classList.toggle('active', view === target);
-                });
-
-                $$('.p-group-tab').forEach(button => {
-                    button.classList.toggle(
-                        'active',
-                        button.dataset.groupTab === tabId
-                    );
-                });
-
-                if (tabId === 'group-discussions') renderMessages();
-                if (tabId === 'group-members') renderGroupMembers();
-                if (tabId === 'group-proposals') renderGroupProposals();
-                if (tabId === 'group-finance') renderGroupFinance();
-            }
-
-            $$('.p-group-tab[data-group-tab]').forEach(button => {
-                button.addEventListener('click', function () {
-                    openGroupTab(this.dataset.groupTab);
-                });
-            });
-
-            $$('[data-open-group-tab]').forEach(button => {
-                button.addEventListener('click', function () {
-                    openGroupTab(this.dataset.openGroupTab);
-                });
             });
 
             /* ==========================================================
@@ -5468,69 +4841,36 @@
             21. INITIALISATION GÉNÉRALE
             ========================================================== */
 
-            function renderMiniMembers() {
-                const container = $('#chatMiniMembers');
+            /*
+             * GROUPES
+             *
+             * L'initialisation est maintenant centralisée dans
+             * script-groupe.blade.php.
+             *
+             * Cette fonction initialise :
+             * - l'annuaire ;
+             * - les sélecteurs ;
+             * - le groupe sélectionné ;
+             * - les informations du groupe ;
+             * - les vues opérationnelles si le groupe est actif.
+             */
 
-                if (!container) return;
-
-                container.replaceChildren();
-
-                const members = (
-                    membersByGroup[selectedGroupId] || []
-                ).slice(0, 5);
-
-                members.forEach(member => {
-                    const row = element('div', 'p-mini-member');
-
-                    const avatar = element(
-                        'div',
-                        'p-mini-avatar',
-                        initials(member.name)
-                    );
-
-                    const identity = element('div');
-
-                    appendText(identity, 'strong', '', member.name);
-                    appendText(identity, 'small', '', member.role);
-
-                    row.append(avatar, identity);
-                    container.appendChild(row);
-                });
-            }
-
-            function renderCurrentGroup() {
-                if (!groups[selectedGroupId]) {
-                    selectedGroupId = '1';
-                }
-
-                updateGroupInformation();
-
-                renderMessages();
-                renderMiniMembers();
-                renderGroupMembers();
-                renderGroupProposals();
-                renderGroupFinance();
-            }
+            initialiserModuleGroupes();
 
             /* ==========================================================
-            INITIALISATION DES DONNÉES ET DES AFFICHAGES
+            INITIALISATION DES AUTRES MODULES
             ========================================================== */
 
-            updateGroupSelectors();
-            updateGroupInformation();
-
-            renderGroupDirectory();
-            renderCurrentGroup();
-
-            renderAllMembers();
-            renderPersonalFinance();
-            renderAllProposals();
-
+            // MESSAGERIE PRIVÉE
             renderPrivateConversation();
+
+            // ASSISTANCE
             renderSupportConversation();
 
+            // NOTIFICATIONS
             updateUnreadMetric();
 
+            // FILTRES DE DISCUSSION
             $$('.p-chat-filter').forEach(button => {
                 button.classList.toggle(
                     'active',
@@ -5538,17 +4878,15 @@
                 );
             });
 
-            openGroupTab('group-discussions');
-
-            /*
-            * Définition de la vue initiale.
-            * On ne force pas de navigation si une vue est déjà active.
-            */
+            /* ==========================================================
+            DÉTECTION DE LA VUE INITIALEMENT ACTIVE
+            ========================================================== */
 
             const initiallyActiveView = $('.profile-view.active');
 
             if (initiallyActiveView) {
                 currentViewId = initiallyActiveView.id;
+
             } else {
                 const defaultView = $('#profile-overview');
 
@@ -5614,10 +4952,9 @@
 </script>
 
 {{-- ==========================================================
-     INCLUSION — SCRIPT DE CONFIRMATION DES INVITATIONS
+    SCRIPT DE CONFIRMATION DES INVITATIONS
 ========================================================== --}}
 
 @include('dependances.templates.admins.gestions.communautes.profils._includes.script-invitation')
 
 @endsection
-

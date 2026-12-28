@@ -52,7 +52,7 @@ class RoleGroupe extends Model
     public function membres(): HasMany
     {
         return $this->hasMany(
-            GroupeMembre::class,
+            MembreGroupe::class,
             'role_groupe_id'
         );
     }

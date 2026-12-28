@@ -678,6 +678,7 @@ class GroupeController extends Controller
 
 
 
+
 public function indexProfilUtilisateur()
 {
     $user = Auth::user();
@@ -741,10 +742,8 @@ public function indexProfilUtilisateur()
                 ->orWhere('date_expiration', '>=', now());
         });
 
-    // Nombre réel d'invitations en attente.
     $data['nombreInvitations'] = (clone $invitationsQuery)->count();
 
-    // Récupération des invitations pour l'affichage.
     $data['invitationsRecues'] = $invitationsQuery
         ->with([
             'groupe',
@@ -752,6 +751,135 @@ public function indexProfilUtilisateur()
             'statut',
         ])
         ->orderByDesc('date_envoi')
+        ->get();
+
+    /*
+    |--------------------------------------------------------------------------
+    | GROUPES DE L'UTILISATEUR CONNECTÉ
+    |--------------------------------------------------------------------------
+    |
+    | 1. Groupes actifs, suspendus et terminés :
+    |    participation active obligatoire.
+    |
+    | 2. Groupes brouillons :
+    |    visibles uniquement par leur créateur.
+    |
+    */
+
+    $data['groupesUtilisateur'] = Groupe::query()
+
+        ->where('supprimer', 0)
+
+        ->where(function ($query) use ($user) {
+
+            /*
+            |--------------------------------------------------------------------------
+            | GROUPES AUXQUELS L'UTILISATEUR PARTICIPE
+            |--------------------------------------------------------------------------
+            */
+
+            $query->where(function ($membreQuery) use ($user) {
+
+                $membreQuery
+
+                    ->whereHas('membres', function ($participationQuery) use ($user) {
+
+                        $participationQuery
+                            ->where('utilisateur_id', $user->id)
+                            ->where('supprimer', 0)
+
+                            ->whereHas('statut', function ($statutQuery) {
+                                $statutQuery
+                                    ->where('code', 'S-GM-ACTIF')
+                                    ->where('supprimer', 0)
+                                    ->where('is_active', 1);
+                            });
+
+                    })
+
+                    ->whereHas('statut', function ($statutQuery) {
+                        $statutQuery
+                            ->whereIn('code', [
+                                'S-G-ACTIF',
+                                'S-G-SUSPENDU',
+                                'S-G-TERMINE',
+                            ])
+                            ->where('supprimer', 0)
+                            ->where('is_active', 1);
+                    });
+
+            })
+
+            /*
+            |--------------------------------------------------------------------------
+            | BROUILLONS DU CRÉATEUR
+            |--------------------------------------------------------------------------
+            */
+
+            ->orWhere(function ($brouillonQuery) use ($user) {
+
+                $brouillonQuery
+                    ->where('createur_id', $user->id)
+
+                    ->whereHas('statut', function ($statutQuery) {
+                        $statutQuery
+                            ->where('code', 'S-G-BROUILLON')
+                            ->where('supprimer', 0)
+                            ->where('is_active', 1);
+                    });
+
+            });
+
+        })
+
+        /*
+        |--------------------------------------------------------------------------
+        | CHARGEMENT DES RELATIONS
+        |--------------------------------------------------------------------------
+        */
+
+        ->with([
+            'createur',
+            'periodicite',
+            'modeDistribution',
+            'validationMembre',
+            'visibilite',
+            'statut',
+
+            'membres' => function ($query) use ($user) {
+                $query
+                    ->where('utilisateur_id', $user->id)
+                    ->where('supprimer', 0)
+                    ->with([
+                        'roleGroupe',
+                        'statut',
+                    ]);
+            },
+        ])
+
+        /*
+        |--------------------------------------------------------------------------
+        | NOMBRE DE MEMBRES ACTIFS
+        |--------------------------------------------------------------------------
+        */
+
+        ->withCount([
+            'membres as nombre_membres' => function ($query) {
+
+                $query
+                    ->where('supprimer', 0)
+
+                    ->whereHas('statut', function ($statutQuery) {
+                        $statutQuery
+                            ->where('code', 'S-GM-ACTIF')
+                            ->where('supprimer', 0)
+                            ->where('is_active', 1);
+                    });
+
+            },
+        ])
+
+        ->orderByDesc('created_at')
         ->get();
 
     /*
@@ -848,6 +976,7 @@ public function indexProfilUtilisateur()
         $data
     );
 }
+
 
 
         public function indexCommunaute()
@@ -966,7 +1095,7 @@ public function indexProfilUtilisateur()
             | AFFICHAGE
             |--------------------------------------------------------------------------
             */
-
+            
             return view(
                 'dependances.templates.admins.gestions.communautes.groupes.groupe',
                 $data
