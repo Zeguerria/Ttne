@@ -31,6 +31,8 @@ return new class extends Migration
                 ->constrained('parametres')
                 ->cascadeOnUpdate()
                 ->restrictOnDelete();
+               // Groupe favori de l'utilisateur
+                $table->unsignedBigInteger('groupe_favori_id')->nullable();
 
             // Contact
             $table->string('telephone')->unique();

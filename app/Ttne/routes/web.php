@@ -254,6 +254,11 @@ Route::post(
     'Notifications/Utilisateur/Corbeille/{notification}',
     [NotificationUtilisateurController::class, 'destroy']
 )->name('NTF-UTIL-CORBEILLE');
+// Choisir ou changer le groupe favori
+Route::post(
+    'Groupes/Utilisateur/Favori',
+    [GroupeController::class, 'choisirGroupeFavori']
+)->name('GRP-UTIL-FAVORI');
 
 // FONCTIONS FIN
 

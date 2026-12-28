@@ -110,4 +110,21 @@ class MembreGroupe extends Model
     {
         return $this->belongsTo(User::class, 'valider_par');
     }
+
+    /*
+|--------------------------------------------------------------------------
+| SCOPE : PARTICIPATIONS ACTIVES
+|--------------------------------------------------------------------------
+*/
+
+public function scopeActifs($query)
+{
+    return $query
+        ->where('supprimer', 0)
+        ->whereHas('statut', function ($q) {
+            $q->where('code', 'S-GM-ACTIF')
+                ->where('supprimer', 0)
+                ->where('is_active', 1);
+        });
+}
 }

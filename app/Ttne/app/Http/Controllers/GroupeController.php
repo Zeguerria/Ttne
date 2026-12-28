@@ -7,6 +7,7 @@ use App\Models\Historique;
 use App\Models\Parametre;
 use App\Models\Periodicite;
 use App\Models\GroupeInvitation;
+use App\Services\Core\GroupeFavoriService;
 use App\Models\User;
 use App\Services\Core\GroupeService;
 use App\Services\Core\GroupeUtilisateurService;
@@ -882,6 +883,48 @@ public function indexProfilUtilisateur()
         ->orderByDesc('created_at')
         ->get();
 
+        /*
+|--------------------------------------------------------------------------
+| GROUPES ACCESSIBLES
+|--------------------------------------------------------------------------
+|
+| Un groupe est accessible uniquement si :
+| - son statut est ACTIF ;
+| - l'utilisateur possède une participation active.
+|
+| Les brouillons restent dans groupesUtilisateur, mais ne sont
+| pas proposés comme groupes accessibles.
+|
+*/
+
+$data['groupesAccessibles'] = $data['groupesUtilisateur']
+    ->filter(function ($groupe) {
+
+        if (($groupe->statut->code ?? null) !== 'S-G-ACTIF') {
+            return false;
+        }
+
+        return $groupe->membres->contains(function ($membre) {
+            return ($membre->statut->code ?? null) === 'S-GM-ACTIF';
+        });
+    })
+    ->values();
+
+    /*
+    |--------------------------------------------------------------------------
+    | GROUPE FAVORI
+    |--------------------------------------------------------------------------
+    |
+    | On récupère uniquement le groupe favori réellement valide.
+    | Aucun groupe n'est choisi automatiquement si le favori est absent
+    | ou devenu inaccessible.
+    |
+    */
+
+    $data['groupeFavori'] = GroupeFavoriService::obtenir($user);
+
+    $data['groupeFavoriId'] = $data['groupeFavori']?->id;
+
     /*
     |--------------------------------------------------------------------------
     | ICÔNES
@@ -975,6 +1018,109 @@ public function indexProfilUtilisateur()
         'dependances.templates.admins.gestions.communautes.profils.profil',
         $data
     );
+}
+/*
+|--------------------------------------------------------------------------
+| CHOISIR LE GROUPE FAVORI
+|--------------------------------------------------------------------------
+*/
+
+public function choisirGroupeFavori(Request $request)
+{
+    /*
+    |--------------------------------------------------------------------------
+    | UTILISATEUR CONNECTÉ
+    |--------------------------------------------------------------------------
+    */
+
+    $user = Auth::user();
+
+    if (!$user || $user->supprimer) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Accès non autorisé.',
+        ], 403);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | VALIDATION
+    |--------------------------------------------------------------------------
+    */
+
+    $data = $request->validate([
+        'groupe_id' => [
+            'required',
+            'integer',
+            'exists:groupes,id',
+        ],
+    ]);
+
+    try {
+
+        /*
+        |--------------------------------------------------------------------------
+        | ENREGISTREMENT DU GROUPE FAVORI
+        |--------------------------------------------------------------------------
+        */
+
+        $groupe = GroupeFavoriService::choisir(
+            $user,
+            (int) $data['groupe_id']
+        );
+
+        /*
+        |--------------------------------------------------------------------------
+        | RÉPONSE AJAX
+        |--------------------------------------------------------------------------
+        */
+
+        if ($request->expectsJson() || $request->ajax()) {
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Votre groupe favori a été modifié.',
+                'groupe' => [
+                    'id' => $groupe->id,
+                    'nom' => $groupe->nom,
+                    'icone' => $groupe->icone,
+                ],
+            ]);
+        }
+
+        toast(
+            'Votre groupe favori a été modifié.',
+            'success'
+        );
+
+        return back();
+
+    } catch (Exception $e) {
+
+        Log::warning(
+            'ÉCHEC DU CHANGEMENT DE GROUPE FAVORI',
+            [
+                'user_id' => $user->id,
+                'groupe_id' => $data['groupe_id'],
+                'message' => $e->getMessage(),
+            ]
+        );
+
+        if ($request->expectsJson() || $request->ajax()) {
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        toast(
+            $e->getMessage(),
+            'error'
+        );
+
+        return back();
+    }
 }
 
 

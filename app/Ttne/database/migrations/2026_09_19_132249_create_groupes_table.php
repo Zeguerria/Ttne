@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -13,27 +14,22 @@ return new class extends Migration
     {
         Schema::create('groupes', function (Blueprint $table) {
             $table->id();
+
             /*
-                |--------------------------------------------------------------------------
-                | INFORMATIONS DU GROUPE
-                |--------------------------------------------------------------------------
+            |--------------------------------------------------------------------------
+            | INFORMATIONS DU GROUPE
+            |--------------------------------------------------------------------------
             */
 
             $table->string('nom');
-
             $table->string('slug')->unique();
-            $table->string('icone')
-    ->default('fa-users');
-
+            $table->string('icone')->default('fa-users');
             $table->text('description')->nullable();
 
             /*
-                |--------------------------------------------------------------------------
-                | CRÉATEUR
-                |--------------------------------------------------------------------------
-                |
-                | Utilisateur ayant créé le groupe.
-                |
+            |--------------------------------------------------------------------------
+            | CRÉATEUR
+            |--------------------------------------------------------------------------
             */
 
             $table->foreignId('createur_id')
@@ -41,25 +37,16 @@ return new class extends Migration
                 ->cascadeOnUpdate()
                 ->restrictOnDelete();
 
-
             /*
             |--------------------------------------------------------------------------
             | COTISATION
             |--------------------------------------------------------------------------
             */
 
-            $table->unsignedBigInteger('montant_cotisation')
-                ->default(0);
-
-            $table->decimal('penalite_pourcentage', 5, 2)
-                ->default(0);
-
-            $table->decimal('fonds_assurance_pourcentage', 5, 2)
-                ->default(0);
-
-            $table->unsignedInteger('delai_grace_heures')
-                ->default(0);
-
+            $table->unsignedBigInteger('montant_cotisation')->default(0);
+            $table->decimal('penalite_pourcentage', 5, 2)->default(0);
+            $table->decimal('fonds_assurance_pourcentage', 5, 2)->default(0);
+            $table->unsignedInteger('delai_grace_heures')->default(0);
 
             /*
             |--------------------------------------------------------------------------
@@ -69,23 +56,16 @@ return new class extends Migration
 
             $table->unsignedInteger('nombre_participants_max');
 
-
             /*
             |--------------------------------------------------------------------------
             | PÉRIODICITÉ
             |--------------------------------------------------------------------------
-            |
-            | Exemple : quotidien, hebdomadaire, mensuel...
-            |
-            | Table : periodicites
-            |
             */
 
             $table->foreignId('periodicite_id')
                 ->constrained('periodicites')
                 ->cascadeOnUpdate()
                 ->restrictOnDelete();
-
 
             /*
             |--------------------------------------------------------------------------
@@ -94,23 +74,12 @@ return new class extends Migration
             */
 
             $table->date('date_debut');
-
-            $table->date('date_fin_estimee')
-                ->nullable();
-
+            $table->date('date_fin_estimee')->nullable();
 
             /*
             |--------------------------------------------------------------------------
             | PARAMÈTRES
             |--------------------------------------------------------------------------
-            |
-            | mode_distribution_id
-            | validation_membre_id
-            | visibilite_id
-            | statut_id
-            |
-            | Ces valeurs proviennent de la table parametres.
-            |
             */
 
             $table->foreignId('mode_distribution_id')
@@ -133,16 +102,13 @@ return new class extends Migration
                 ->cascadeOnUpdate()
                 ->restrictOnDelete();
 
-
             /*
             |--------------------------------------------------------------------------
             | CORBEILLE
             |--------------------------------------------------------------------------
             */
 
-            $table->boolean('supprimer')
-                ->default(false);
-
+            $table->boolean('supprimer')->default(false);
 
             /*
             |--------------------------------------------------------------------------
@@ -151,6 +117,24 @@ return new class extends Migration
             */
 
             $table->timestamps();
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | GROUPE FAVORI DE L'UTILISATEUR
+        |--------------------------------------------------------------------------
+        |
+        | La table users existe déjà et possède groupe_favori_id.
+        | On ajoute la contrainte maintenant que groupes existe.
+        |
+        */
+
+        Schema::table('users', function (Blueprint $table) {
+            $table->foreign('groupe_favori_id')
+                ->references('id')
+                ->on('groupes')
+                ->cascadeOnUpdate()
+                ->nullOnDelete();
         });
     }
 

@@ -272,4 +272,34 @@ public function invitationsEnAttente(): HasMany
                 ->where('is_active', 1);
         });
 }
+/*
+|--------------------------------------------------------------------------
+| SCOPE : GROUPES ACTIFS ET DISPONIBLES
+|--------------------------------------------------------------------------
+*/
+
+public function scopeActifs($query)
+{
+    return $query
+        ->where('supprimer', 0)
+        ->whereHas('statut', function ($q) {
+            $q->where('code', 'S-G-ACTIF')
+                ->where('supprimer', 0)
+                ->where('is_active', 1);
+        });
+}
+
+/*
+|--------------------------------------------------------------------------
+| UTILISATEURS AYANT CE GROUPE COMME FAVORI
+|--------------------------------------------------------------------------
+*/
+
+public function utilisateursFavori(): HasMany
+{
+    return $this->hasMany(
+        User::class,
+        'groupe_favori_id'
+    );
+}
 }

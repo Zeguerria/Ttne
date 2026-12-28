@@ -3,13 +3,15 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Groupe;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Jetstream\HasProfilePhoto;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -165,7 +167,7 @@ class User extends Authenticatable
     public function groupesMembres(): HasMany
     {
         return $this->hasMany(
-            GroupeMembre::class,
+            MembreGroupe::class,
             'utilisateur_id'
         );
     }
@@ -183,7 +185,7 @@ class User extends Authenticatable
     public function membresValides(): HasMany
     {
         return $this->hasMany(
-            GroupeMembre::class,
+            MembreGroupe::class,
             'valider_par'
         );
     }
@@ -240,6 +242,11 @@ public function notifications()
         'user_id',
         'id'
     );
+}
+
+public function groupeFavori(): BelongsTo
+{
+    return $this->belongsTo(Groupe::class, 'groupe_favori_id');
 }
 
 }
