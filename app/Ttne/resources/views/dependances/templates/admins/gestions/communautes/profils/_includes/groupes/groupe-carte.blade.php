@@ -1,3 +1,4 @@
+
 @php
     /*
     |--------------------------------------------------------------------------
@@ -26,7 +27,7 @@
 
     /*
     |--------------------------------------------------------------------------
-    | CLASSE DU BADGE
+    | STATUTS ET FAVORI
     |--------------------------------------------------------------------------
     */
 
@@ -39,6 +40,16 @@
     };
 
     $estBrouillon = $statutCode === 'S-G-BROUILLON';
+
+    $estActif = $statutCode === 'S-G-ACTIF';
+
+    $estMembreActif = ($participation?->statut?->code ?? null)
+        === 'S-GM-ACTIF';
+
+    $estAccessible = $estActif && $estMembreActif;
+
+    $estFavori = $estAccessible
+        && (int) ($groupeFavoriId ?? 0) === (int) $groupe->id;
 @endphp
 
 <div
@@ -46,7 +57,9 @@
     data-group-card
     data-group-id="{{ $groupe->id }}"
     data-group-status="{{ $statutCode }}"
+    data-is-favorite="{{ $estFavori ? '1' : '0' }}"
 >
+
     {{-- EN-TÊTE --}}
     <div class="p-group-head">
 
@@ -54,9 +67,24 @@
             <i class="fa {{ $groupe->icone ?: 'fa-users' }}"></i>
         </div>
 
-        <span class="p-badge {{ $classeBadge }}">
-            {{ $nomStatut }}
-        </span>
+        <div class="p-group-badges">
+
+            <span class="p-badge {{ $classeBadge }}">
+                {{ $nomStatut }}
+            </span>
+
+            {{-- INDICATEUR DU GROUPE FAVORI --}}
+            @if($estFavori)
+                <span
+                    class="p-badge p-badge-cyan"
+                    data-favorite-badge
+                >
+                    <i class="fa fa-star"></i>
+                    Groupe favori
+                </span>
+            @endif
+
+        </div>
 
     </div>
 
@@ -86,17 +114,13 @@
             <div class="p-group-meta-item">
                 <i class="fa fa-refresh"></i>
 
-                <span>
-                    {{ $periodicite }}
-                </span>
+                <span>{{ $periodicite }}</span>
             </div>
 
             <div class="p-group-meta-item">
                 <i class="fa fa-user-circle"></i>
 
-                <span>
-                    {{ $roleGroupe }}
-                </span>
+                <span>{{ $roleGroupe }}</span>
             </div>
 
             <div class="p-group-meta-item">
@@ -117,7 +141,7 @@
 
         @if($estBrouillon)
 
-            {{-- BROUILLON : BOUTON DE REPRISE CONSERVÉ --}}
+            {{-- BROUILLON : REPRISE DE CRÉATION CONSERVÉE --}}
             <button
                 type="button"
                 class="p-btn p-btn-sm"
@@ -129,20 +153,40 @@
 
         @else
 
-            {{-- AUTRES STATUTS --}}
+            {{-- ACCÈS À L'ESPACE DU GROUPE --}}
             <button
                 type="button"
                 class="p-btn p-btn-primary p-btn-sm"
                 data-select-group="{{ $groupe->id }}"
-                @disabled($statutCode !== 'S-G-ACTIF')
+                @disabled(!$estAccessible)
             >
                 <i class="fa fa-arrow-right"></i>
 
-                {{ $statutCode === 'S-G-ACTIF'
+                {{ $estAccessible
                     ? 'Accéder au groupe'
                     : 'Groupe indisponible'
                 }}
             </button>
+
+            {{-- SÉLECTION DU GROUPE FAVORI --}}
+            @if($estAccessible)
+
+                <button
+                    type="button"
+                    class="p-btn p-btn-sm {{ $estFavori ? 'p-btn-favorite-active' : 'p-btn-favorite' }}"
+                    data-favorite-group="{{ $groupe->id }}"
+                    data-favorite-current="{{ $estFavori ? '1' : '0' }}"
+                    aria-pressed="{{ $estFavori ? 'true' : 'false' }}"
+                    @disabled($estFavori)
+                >
+                    <i class="fa {{ $estFavori ? 'fa-star' : 'fa-star-o' }}"></i>
+
+                    <span data-favorite-label>
+                        {{ $estFavori ? 'Groupe favori' : 'Définir comme favori' }}
+                    </span>
+                </button>
+
+            @endif
 
         @endif
 

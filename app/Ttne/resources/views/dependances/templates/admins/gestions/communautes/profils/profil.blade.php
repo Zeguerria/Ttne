@@ -1932,7 +1932,6 @@
 @section('corps')
 
     @php
-
         /*
         |--------------------------------------------------------------------------
         | UTILISATEUR CONNECTÉ
@@ -1965,82 +1964,86 @@
         $premiereInvitation = $invitationsRecues->first();
 
         /*
-|--------------------------------------------------------------------------
-| GROUPES DE L'UTILISATEUR
-|--------------------------------------------------------------------------
-*/
+        |--------------------------------------------------------------------------
+        | GROUPES DE L'UTILISATEUR
+        |--------------------------------------------------------------------------
+        */
 
-$groupesUtilisateur = $groupesUtilisateur ?? collect();
+        $groupesUtilisateur = $groupesUtilisateur ?? collect();
 
-/*
-|--------------------------------------------------------------------------
-| GROUPES ACCESSIBLES
-|--------------------------------------------------------------------------
-|
-| Les brouillons restent visibles dans Mes tontines
-| et dans la vue d'ensemble.
-|
-| Ils ne sont pas proposés dans les espaces opérationnels.
-|
-*/
+        /*
+        |--------------------------------------------------------------------------
+        | GROUPES AFFICHABLES DANS LES DISCUSSIONS
+        |--------------------------------------------------------------------------
+        */
 
-$groupesAccessibles = $groupesUtilisateur
-    ->filter(function ($groupe) {
-        return ($groupe->statut->code ?? null) !== 'S-G-BROUILLON';
-    })
-    ->values();
+        $groupesAccessibles = $groupesUtilisateur
+            ->filter(function ($groupe) {
+                return ($groupe->statut->code ?? null) !== 'S-G-BROUILLON';
+            })
+            ->values();
 
-/*
-|--------------------------------------------------------------------------
-| COMPTEURS
-|--------------------------------------------------------------------------
-*/
+        /*
+        |--------------------------------------------------------------------------
+        | GROUPE FAVORI ENREGISTRÉ
+        |--------------------------------------------------------------------------
+        */
 
-$nombreGroupes = $groupesUtilisateur->count();
+        $groupeFavori = $groupeFavori ?? null;
 
-$nombreGroupesActifs = $groupesUtilisateur
-    ->filter(function ($groupe) {
-        return ($groupe->statut->code ?? null) === 'S-G-ACTIF';
-    })
-    ->count();
+        $groupeFavoriId = $groupeFavoriId
+            ?? ($groupeFavori->id ?? null);
 
-/*
-|--------------------------------------------------------------------------
-| PREMIER GROUPE ACCESSIBLE
-|--------------------------------------------------------------------------
-*/
+        $groupeFavoriAccessible = $groupesAccessibles->first(function ($groupe) use ($groupeFavoriId) {
+            return (int) $groupe->id === (int) $groupeFavoriId
+                && ($groupe->statut->code ?? null) === 'S-G-ACTIF';
+        });
 
-$premierGroupeAccessible = $groupesAccessibles->first();
+        $groupeFavoriId = $groupeFavoriAccessible
+            ? (int) $groupeFavoriAccessible->id
+            : null;
 
-/*
-|--------------------------------------------------------------------------
-| FORMATAGE DES STATUTS
-|--------------------------------------------------------------------------
-*/
+        /*
+        |--------------------------------------------------------------------------
+        | COMPTEURS
+        |--------------------------------------------------------------------------
+        */
 
-$classeStatutGroupe = function ($code) {
-    return match ($code) {
-        'S-G-ACTIF'     => 'p-badge-green',
-        'S-G-SUSPENDU'  => 'p-badge-orange',
-        'S-G-TERMINE'   => 'p-badge-cyan',
-        'S-G-BROUILLON' => 'p-badge-orange',
-        default         => '',
-    };
-};
+        $nombreGroupes = $groupesUtilisateur->count();
 
-/*
-|--------------------------------------------------------------------------
-| PARTICIPATION DE L'UTILISATEUR
-|--------------------------------------------------------------------------
-*/
+        $nombreGroupesActifs = $groupesUtilisateur
+            ->filter(function ($groupe) {
+                return ($groupe->statut->code ?? null) === 'S-G-ACTIF';
+            })
+            ->count();
 
-$obtenirParticipation = function ($groupe) use ($profileUser) {
-    return $groupe->membres
-        ->firstWhere('utilisateur_id', $profileUser->id);
-};
+        /*
+        |--------------------------------------------------------------------------
+        | FORMATAGE DES STATUTS
+        |--------------------------------------------------------------------------
+        */
 
+        $classeStatutGroupe = function ($code) {
+            return match ($code) {
+                'S-G-ACTIF'     => 'p-badge-green',
+                'S-G-SUSPENDU'  => 'p-badge-orange',
+                'S-G-TERMINE'   => 'p-badge-cyan',
+                'S-G-BROUILLON' => 'p-badge-orange',
+                default         => '',
+            };
+        };
+
+        /*
+        |--------------------------------------------------------------------------
+        | PARTICIPATION DE L'UTILISATEUR
+        |--------------------------------------------------------------------------
+        */
+
+        $obtenirParticipation = function ($groupe) use ($profileUser) {
+            return $groupe->membres
+                ->firstWhere('utilisateur_id', $profileUser->id);
+        };
     @endphp
-
 
     <div class="profile-page">
         <div class="profile-container">
@@ -2048,10 +2051,13 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
             {{-- ======================================================
                 EN-TÊTE GÉNÉRAL
             ====================================================== --}}
+
             <div class="profile-hero">
                 <div>
                     <div class="profile-eyebrow">TTNE / ESPACE PERSONNEL</div>
+
                     <h2>Mon espace communautaire</h2>
+
                     <p>
                         Votre identité, vos tontines, vos échanges et vos activités
                         réunis dans un seul espace.
@@ -2072,6 +2078,7 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
             {{-- ======================================================
                 IDENTITÉ ET INDICATEURS
             ====================================================== --}}
+
             <div class="profile-top-grid">
 
                 <div class="p-card profile-user-card">
@@ -2093,30 +2100,31 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                 <div class="profile-metrics">
 
                     <div class="p-card p-metric">
-    <div class="p-metric-label">
-        TONTINES
-        <span class="p-metric-icon">
-            <i class="fa fa-users"></i>
-        </span>
-    </div>
+                        <div class="p-metric-label">
+                            TONTINES
+                            <span class="p-metric-icon">
+                                <i class="fa fa-users"></i>
+                            </span>
+                        </div>
 
-    <strong id="metricGroups">{{ $nombreGroupes }}</strong>
-    <small>Groupes et brouillons</small>
-</div>
+                        <strong id="metricGroups">{{ $nombreGroupes }}</strong>
+                        <small>Groupes et brouillons</small>
+                    </div>
 
-<div class="p-card p-metric">
-    <div class="p-metric-label">
-        GROUPES ACTIFS
-        <span class="p-metric-icon">
-            <i class="fa fa-check-circle"></i>
-        </span>
-    </div>
+                    <div class="p-card p-metric">
+                        <div class="p-metric-label">
+                            GROUPES ACTIFS
+                            <span class="p-metric-icon">
+                                <i class="fa fa-check-circle"></i>
+                            </span>
+                        </div>
 
-    <strong id="metricActiveGroups">{{ $nombreGroupesActifs }}</strong>
-    <small>Groupes opérationnels</small>
-</div>
+                        <strong id="metricActiveGroups">{{ $nombreGroupesActifs }}</strong>
+                        <small>Groupes opérationnels</small>
+                    </div>
 
                     {{-- COMPTEUR DES INVITATIONS --}}
+
                     @include(
                         'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-compteur',
                         ['emplacement' => 'metric']
@@ -2125,8 +2133,11 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                     <div class="p-card p-metric">
                         <div class="p-metric-label">
                             NON LUS
-                            <span class="p-metric-icon"><i class="fa fa-bell"></i></span>
+                            <span class="p-metric-icon">
+                                <i class="fa fa-bell"></i>
+                            </span>
                         </div>
+
                         <strong>4</strong>
                         <small>Messages et notifications fictifs</small>
                     </div>
@@ -2137,9 +2148,11 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
             {{-- ======================================================
                 STRUCTURE PRINCIPALE
             ====================================================== --}}
+
             <div class="profile-layout">
 
                 {{-- MENU DE NAVIGATION --}}
+
                 <aside class="p-card profile-sidebar">
 
                     <div class="p-nav-title">Mon compte</div>
@@ -2157,6 +2170,7 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                     </button>
 
                     {{-- NAVIGATION DES INVITATIONS --}}
+
                     @include(
                         'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-compteur',
                         ['emplacement' => 'menu']
@@ -2207,6 +2221,7 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                     <button class="p-nav" data-view="profile-security">
                         <i class="fa fa-shield"></i> Sécurité et aide
                     </button>
+
                 </aside>
 
                 <main class="profile-main">
@@ -2214,29 +2229,31 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                     {{-- ==================================================
                         VUE D'ENSEMBLE
                     ================================================== --}}
+
                     <section class="profile-view active" id="profile-overview">
 
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
                                 <div>
                                     <div class="p-kicker">VOTRE ESPACE</div>
                                     <h3>Bienvenue {{ $profileUser->prenom ?? '' }}</h3>
                                     <p>Voici les éléments importants de votre activité communautaire.</p>
                                 </div>
+
                                 <span class="p-badge p-badge-green">Compte connecté</span>
                             </div>
-
 
                             <div class="p-group-grid">
 
                                 @forelse($groupesUtilisateur as $groupe)
 
                                     @include(
-                                            'dependances.templates.admins.gestions.communautes.profils._includes.groupes.groupe-carte',
-                                            ['groupe' => $groupe, 'emplacement' => 'overview']
-                                        )
+                                        'dependances.templates.admins.gestions.communautes.profils._includes.groupes.groupe-carte',
+                                        ['groupe' => $groupe, 'emplacement' => 'overview']
+                                    )
 
-                                    @empty
+                                @empty
 
                                     <div class="p-empty">
                                         <i class="fa fa-users"></i>
@@ -2250,16 +2267,17 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                 @endforelse
 
                                 {{-- APERÇU D'INVITATION --}}
+
                                 @include(
                                     'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-apercu',
                                     ['emplacement' => 'overview']
                                 )
 
                             </div>
-
                         </div>
 
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
                                 <div>
                                     <h3>Activité récente</h3>
@@ -2268,7 +2286,10 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                             </div>
 
                             <div class="p-mini-member">
-                                <div class="p-mini-avatar"><i class="fa fa-comments"></i></div>
+                                <div class="p-mini-avatar">
+                                    <i class="fa fa-comments"></i>
+                                </div>
+
                                 <div>
                                     <strong>Nouveau message dans Les Bâtisseurs</strong>
                                     <small>Il y a quelques minutes</small>
@@ -2276,79 +2297,99 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                             </div>
 
                             {{-- ACTIVITÉ LIÉE AUX INVITATIONS --}}
+
                             @include(
                                 'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-apercu',
                                 ['emplacement' => 'activite']
                             )
 
                             <div class="p-mini-member">
-                                <div class="p-mini-avatar"><i class="fa fa-money"></i></div>
+                                <div class="p-mini-avatar">
+                                    <i class="fa fa-money"></i>
+                                </div>
+
                                 <div>
                                     <strong>Une cotisation a été enregistrée</strong>
                                     <small>Hier · Solidarité Plus</small>
                                 </div>
                             </div>
+
                         </div>
                     </section>
 
                     {{-- ==================================================
                         IDENTITÉ
                     ================================================== --}}
+
                     <section class="profile-view" id="profile-identity">
+
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
                                 <div>
                                     <div class="p-kicker">IDENTITÉ PERSONNELLE</div>
                                     <h3>Mes informations</h3>
                                     <p>Présentation statique des informations de ton compte.</p>
                                 </div>
+
                                 <span class="p-badge p-badge-orange">Démo</span>
                             </div>
 
                             <div class="row">
+
                                 <div class="col-md-6">
                                     <div class="p-field">
                                         <label>Prénom</label>
                                         <input class="p-control" value="{{ $profileUser->prenom ?? '' }}" disabled>
                                     </div>
                                 </div>
+
                                 <div class="col-md-6">
                                     <div class="p-field">
                                         <label>Nom</label>
                                         <input class="p-control" value="{{ $profileUser->name ?? '' }}" disabled>
                                     </div>
                                 </div>
+
                                 <div class="col-md-6">
                                     <div class="p-field">
                                         <label>Adresse e-mail</label>
                                         <input class="p-control" value="{{ $profileUser->email ?? '' }}" disabled>
                                     </div>
                                 </div>
+
                                 <div class="col-md-6">
                                     <div class="p-field">
                                         <label>Téléphone</label>
                                         <input class="p-control" value="{{ $profileUser->telephone ?? '' }}" disabled>
                                     </div>
                                 </div>
+
                                 <div class="col-md-6">
                                     <div class="p-field">
                                         <label>Date de naissance</label>
                                         <input class="p-control" value="{{ $profileUser->date_naissance ?? '' }}" disabled>
                                     </div>
                                 </div>
+
                                 <div class="col-md-6">
                                     <div class="p-field">
                                         <label>Identifiant du compte</label>
                                         <input class="p-control" value="{{ $profileUser->slug ?? 'Non renseigné' }}" disabled>
                                     </div>
                                 </div>
+
                             </div>
 
                             <div class="p-empty">
                                 <i class="fa fa-id-card-o"></i>
                                 <h4>Gestion de l'identité</h4>
-                                <p>Le formulaire de modification, la photo et la validation des coordonnées seront activés dans une prochaine étape.</p>
+                                <p>
+                                    Le formulaire de modification, la photo et la validation
+                                    des coordonnées seront activés dans une prochaine étape.
+                                </p>
                             </div>
+
                         </div>
                     </section>
 
@@ -2356,29 +2397,88 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                         MES TONTINES
                     ================================================== --}}
 
-                    @include('dependances.templates.admins.gestions.communautes.profils._includes.groupes.groupe-liste')
+                    @include(
+                        'dependances.templates.admins.gestions.communautes.profils._includes.groupes.groupe-liste'
+                    )
 
                     {{-- ==================================================
                         ESPACE DE TRAVAIL DU GROUPE
-                        Toutes les sous-rubriques utilisent le groupe
-                        actuellement sélectionné.
                     ================================================== --}}
-                    <section class="profile-view" id="profile-group-chat">
+
+                    @php
+                        $groupeFavoriPourAffichage = $groupeFavoriId
+                            ? $groupesAccessibles->first(function ($groupe) use ($groupeFavoriId) {
+                                return (int) $groupe->id === (int) $groupeFavoriId
+                                    && ($groupe->statut->code ?? null) === 'S-G-ACTIF';
+                            })
+                            : null;
+
+                        $groupeFavoriId = $groupeFavoriPourAffichage
+                            ? (int) $groupeFavoriPourAffichage->id
+                            : null;
+
+                        $nomGroupeInitial = $groupeFavoriPourAffichage?->nom
+                            ?? 'Aucun groupe sélectionné';
+
+                        $descriptionGroupeInitial = $groupeFavoriPourAffichage
+                            ? ($groupeFavoriPourAffichage->description ?: 'Aucune description disponible.')
+                            : 'Choisissez un groupe actif pour commencer.';
+
+                        $nombreMembresInitial = $groupeFavoriPourAffichage
+                            ? (
+                                $groupeFavoriPourAffichage->membres_count
+                                ?? $groupeFavoriPourAffichage->nombre_membres
+                                ?? $groupeFavoriPourAffichage->membres->count()
+                            )
+                            : 0;
+
+                        $statutGroupeInitial = $groupeFavoriPourAffichage
+                            ? ($groupeFavoriPourAffichage->statut->libelle ?? 'Actif')
+                            : 'Aucun groupe';
+
+                        $montantInitial = $groupeFavoriPourAffichage
+                            ? number_format(
+                                (float) $groupeFavoriPourAffichage->montant_cotisation,
+                                0,
+                                ',',
+                                ' '
+                            ) . ' FCFA'
+                            : '—';
+
+                        $periodiciteInitiale = $groupeFavoriPourAffichage
+                            ? (
+                                $groupeFavoriPourAffichage->periodicite->libelle
+                                ?? $groupeFavoriPourAffichage->periodicite->nom
+                                ?? 'Non définie'
+                            )
+                            : '—';
+                    @endphp
+
+                    <section
+                        class="profile-view"
+                        id="profile-group-chat"
+                        data-favorite-group-id="{{ $groupeFavoriId ?? '' }}"
+                    >
 
                         <div class="p-context">
 
                             {{-- ==================================================
                                 RÉPERTOIRE DES GROUPES
                             ================================================== --}}
+
                             <div class="p-group-directory">
 
                                 <div class="p-directory-header">
+
                                     <div>
                                         <div class="p-kicker">MON RÉSEAU COMMUNAUTAIRE</div>
+
                                         <h3>Choisir un espace de discussion</h3>
+
                                         <p>
                                             Recherchez un groupe, consultez son activité et ouvrez
-                                            l'espace correspondant.
+                                            l'espace correspondant. Définissez votre groupe favori
+                                            pour retrouver directement ses discussions.
                                         </p>
                                     </div>
 
@@ -2386,12 +2486,61 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                         {{ $groupesAccessibles->count() }}
                                         {{ $groupesAccessibles->count() > 1 ? 'groupes accessibles' : 'groupe accessible' }}
                                     </span>
+
                                 </div>
+
+                                {{-- ==================================================
+                                    CONTEXTE DU GROUPE FAVORI
+                                ================================================== --}}
+
+                                <div
+                                    class="p-favorite-context"
+                                    id="favoriteGroupContext"
+                                    data-favorite-id="{{ $groupeFavoriId ?? '' }}"
+                                >
+
+                                    <div class="p-favorite-context-icon">
+                                        <i class="fa fa-star"></i>
+                                    </div>
+
+                                    <div class="p-favorite-context-info">
+
+                                        <span>VOTRE GROUPE FAVORI</span>
+
+                                        <strong id="favoriteGroupName">
+                                            {{ $groupeFavoriPourAffichage?->nom ?? 'Aucun groupe favori' }}
+                                        </strong>
+
+                                        <small id="favoriteGroupDescription">
+                                            @if($groupeFavoriPourAffichage)
+                                                Vos discussions s'ouvriront par défaut sur ce groupe.
+                                            @else
+                                                Choisissez un groupe actif pour définir votre espace de discussion par défaut.
+                                            @endif
+                                        </small>
+
+                                    </div>
+
+                                    <span
+                                        class="p-badge p-badge-favorite"
+                                        id="favoriteGroupBadge"
+                                        @if(!$groupeFavoriId) hidden @endif
+                                    >
+                                        <i class="fa fa-star"></i>
+                                        Favori
+                                    </span>
+
+                                </div>
+
+                                {{-- ==================================================
+                                    OUTILS DE RECHERCHE ET DE FILTRAGE
+                                ================================================== --}}
 
                                 <div class="p-directory-tools">
 
                                     <div class="p-directory-search">
                                         <i class="fa fa-search"></i>
+
                                         <input
                                             type="search"
                                             class="p-control"
@@ -2415,135 +2564,279 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                         <option value="members">Nombre de membres</option>
                                     </select>
 
+                                    {{-- FILTRE DU GROUPE FAVORI --}}
+
                                     <button
                                         type="button"
-                                        class="p-directory-favorite"
+                                        class="p-favorite-filter"
                                         id="groupFavoritesOnly"
                                         aria-pressed="false"
+                                        title="Afficher uniquement mon groupe favori"
                                     >
-                                        <i class="fa fa-star"></i> Favoris
+                                        <span class="p-favorite-filter-icon">
+                                            <i class="fa fa-star"></i>
+                                        </span>
+
+                                        <span class="p-favorite-filter-label">
+                                            Mon favori
+                                        </span>
+
+                                        <span class="p-favorite-filter-indicator"></span>
                                     </button>
 
                                 </div>
 
-                                {{-- Les cartes sont générées depuis les données fictives JavaScript. --}}
-                                <div class="p-directory-list" id="groupDirectoryList"></div>
+                                {{-- ==================================================
+                                    LISTE DES GROUPES
+                                    Générée par script-groupe.blade.php.
+                                ================================================== --}}
+
+                                <div
+                                    class="p-directory-list"
+                                    id="groupDirectoryList"
+                                    data-favorite-url="{{ route('GRP-UTIL-FAVORI') }}"
+                                ></div>
 
                             </div>
 
-                            {{-- Message affiché si un groupe n'est pas accessible. --}}
-                            <div class="p-group-access-notice" id="groupAccessNotice" role="status"></div>
+                            {{-- ==================================================
+                                MESSAGE D'ACCESSIBILITÉ
+                            ================================================== --}}
 
-                            <div>
-                                <label>GROUPE ACTUELLEMENT SÉLECTIONNÉ</label>
-                                <strong id="selectedGroupName">Les Bâtisseurs</strong>
-                                <div class="p-muted p-small" id="selectedGroupDescription">
-                                    Entraide, épargne et projets communs.
+                            <div
+                                class="p-group-access-notice"
+                                id="groupAccessNotice"
+                                role="status"
+                                aria-live="polite"
+                            ></div>
+
+                            {{-- ==================================================
+                                GROUPE ACTUELLEMENT CONSULTÉ
+                            ================================================== --}}
+
+                            <div class="p-current-group-context">
+
+                                <div>
+                                    <label>GROUPE ACTUELLEMENT SÉLECTIONNÉ</label>
+
+                                    <strong id="selectedGroupName">
+                                        {{ $nomGroupeInitial }}
+                                    </strong>
+
+                                    <div
+                                        class="p-muted p-small"
+                                        id="selectedGroupDescription"
+                                    >
+                                        {{ $descriptionGroupeInitial }}
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div>
-                                <label>CHANGER DE GROUPE</label>
-                                <select class="p-control" id="groupSelector">
-                                    <option value="">Sélectionner un groupe</option>
+                                <div>
+                                    <label>CHANGER DE GROUPE</label>
 
-                                  
+                                    <select class="p-control" id="groupSelector">
 
-                                    @foreach($groupesAccessibles as $groupe)
-                                        @php
-                                            $statutCode = $groupe->statut->code ?? null;
-                                        @endphp
-
-                                        <option value="{{ $groupe->id }}">
-                                            {{ $groupe->nom }}
-
-                                            @if($statutCode === 'S-G-SUSPENDU')
-                                                (Suspendu)
-                                            @elseif($statutCode === 'S-G-TERMINE')
-                                                (Terminé)
-                                            @elseif($statutCode === 'S-G-BROUILLON')
-                                                (En préparation)
-                                            @endif
+                                        <option value="">
+                                            Sélectionner un groupe
                                         </option>
-                                    @endforeach
-                                </select>
+
+                                        @foreach($groupesAccessibles as $groupe)
+
+                                            @php
+                                                $statutCode = $groupe->statut->code ?? null;
+                                            @endphp
+
+                                            <option
+                                                value="{{ $groupe->id }}"
+                                                @selected(
+                                                    $groupeFavoriId
+                                                    && (int) $groupe->id === $groupeFavoriId
+                                                )
+                                            >
+                                                {{ $groupe->nom }}
+
+                                                @if($statutCode === 'S-G-SUSPENDU')
+                                                    (Suspendu)
+                                                @elseif($statutCode === 'S-G-TERMINE')
+                                                    (Terminé)
+                                                @endif
+
+                                            </option>
+
+                                        @endforeach
+
+                                    </select>
+                                </div>
+
                             </div>
 
                         </div>
+
+                        {{-- ==================================================
+                            INDICATEURS DU GROUPE
+                        ================================================== --}}
 
                         <div class="p-group-overview-grid">
+
                             <div class="p-group-stat">
                                 <span>Participants</span>
-                                <strong id="selectedGroupMembers">12</strong>
+                                <strong id="selectedGroupMembers">
+                                    {{ $nombreMembresInitial }}
+                                </strong>
                             </div>
+
                             <div class="p-group-stat">
                                 <span>Statut</span>
-                                <strong id="selectedGroupStatus">Actif</strong>
+                                <strong id="selectedGroupStatus">
+                                    {{ $statutGroupeInitial }}
+                                </strong>
                             </div>
+
                             <div class="p-group-stat">
                                 <span>Cotisation</span>
-                                <strong id="selectedGroupAmount">25 000</strong>
+                                <strong id="selectedGroupAmount">
+                                    {{ $montantInitial }}
+                                </strong>
                             </div>
+
                             <div class="p-group-stat">
                                 <span>Périodicité</span>
-                                <strong id="selectedGroupPeriod">Mensuelle</strong>
+                                <strong id="selectedGroupPeriod">
+                                    {{ $periodiciteInitiale }}
+                                </strong>
                             </div>
+
                         </div>
+
+                        {{-- ==================================================
+                            NAVIGATION ENTRE LES RUBRIQUES
+                        ================================================== --}}
 
                         <div class="p-group-tabs">
-                            <button class="p-group-tab active" data-group-tab="group-discussions">
-                                <i class="fa fa-comments"></i> Discussions
+
+                            <button
+                                type="button"
+                                class="p-group-tab active"
+                                data-group-tab="group-discussions"
+                            >
+                                <i class="fa fa-comments"></i>
+                                Discussions
                             </button>
-                            <button class="p-group-tab" data-group-tab="group-members">
-                                <i class="fa fa-users"></i> Membres
+
+                            <button
+                                type="button"
+                                class="p-group-tab"
+                                data-group-tab="group-members"
+                            >
+                                <i class="fa fa-users"></i>
+                                Membres
                             </button>
-                            <button class="p-group-tab" data-group-tab="group-proposals">
-                                <i class="fa fa-lightbulb-o"></i> Propositions
+
+                            <button
+                                type="button"
+                                class="p-group-tab"
+                                data-group-tab="group-proposals"
+                            >
+                                <i class="fa fa-lightbulb-o"></i>
+                                Propositions
                             </button>
-                            <button class="p-group-tab" data-group-tab="group-finance">
-                                <i class="fa fa-money"></i> Cotisations
+
+                            <button
+                                type="button"
+                                class="p-group-tab"
+                                data-group-tab="group-finance"
+                            >
+                                <i class="fa fa-money"></i>
+                                Cotisations
                             </button>
-                            <button class="p-group-tab" data-group-tab="group-documents">
-                                <i class="fa fa-folder"></i> Documents
+
+                            <button
+                                type="button"
+                                class="p-group-tab"
+                                data-group-tab="group-documents"
+                            >
+                                <i class="fa fa-folder"></i>
+                                Documents
                             </button>
+
                         </div>
 
-                        {{-- FIL DE DISCUSSION --}}
+                        {{-- ==================================================
+                            FIL DE DISCUSSION
+                        ================================================== --}}
+
                         <div class="p-group-subview active" id="group-discussions">
+
                             <div class="p-chat-layout">
 
                                 <div class="p-card p-chat-window">
+
                                     <div class="p-chat-toolbar">
+
                                         <strong>
                                             <i class="fa fa-comments-o"></i>
                                             Fil de discussion général
                                         </strong>
 
                                         <div class="p-chat-filters">
-                                            <button class="p-chat-filter active" data-chat-filter="all">Tout</button>
-                                            <button class="p-chat-filter" data-chat-filter="general">Général</button>
-                                            <button class="p-chat-filter" data-chat-filter="proposal">Propositions</button>
-                                            <button class="p-chat-filter" data-chat-filter="announcement">Annonces</button>
+
+                                            <button
+                                                type="button"
+                                                class="p-chat-filter active"
+                                                data-chat-filter="all"
+                                            >
+                                                Tout
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                class="p-chat-filter"
+                                                data-chat-filter="general"
+                                            >
+                                                Général
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                class="p-chat-filter"
+                                                data-chat-filter="proposal"
+                                            >
+                                                Propositions
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                class="p-chat-filter"
+                                                data-chat-filter="announcement"
+                                            >
+                                                Annonces
+                                            </button>
+
                                         </div>
+
                                     </div>
 
-                                    {{-- Les messages fictifs sont injectés par JavaScript. --}}
                                     <div class="p-chat-messages" id="groupMessages"></div>
 
                                     <div class="p-chat-composer">
+
                                         <div class="p-replying" id="replyingIndicator">
                                             Réponse à un message
+
                                             <button
                                                 type="button"
                                                 id="cancelReply"
                                                 class="p-btn p-btn-sm"
-                                                style="float:right;">
+                                                style="float:right;"
+                                            >
                                                 Annuler
                                             </button>
                                         </div>
 
                                         <form id="groupMessageForm">
+
                                             <div class="p-composer-row">
+
                                                 <textarea
                                                     id="groupMessageInput"
                                                     placeholder="Écrivez un message au groupe..."
@@ -2553,48 +2846,71 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                                 <button
                                                     class="p-btn p-btn-primary"
                                                     type="submit"
-                                                    title="Envoyer">
+                                                    title="Envoyer"
+                                                >
                                                     <i class="fa fa-paper-plane"></i>
                                                 </button>
+
                                             </div>
 
                                             <div class="p-muted p-small mt-2">
                                                 <i class="fa fa-info-circle"></i>
                                                 Démonstration locale : aucun message n'est enregistré sur le serveur.
                                             </div>
+
                                         </form>
+
                                     </div>
+
                                 </div>
 
+                                {{-- PANNEAU LATÉRAL DES DISCUSSIONS --}}
+
                                 <aside class="p-card p-chat-side">
+
                                     <h4>Membres présents</h4>
+
                                     <div id="chatMiniMembers"></div>
 
-                                    <button class="p-btn p-btn-sm mt-3" data-open-group-tab="group-members">
+                                    <button
+                                        type="button"
+                                        class="p-btn p-btn-sm mt-3"
+                                        data-open-group-tab="group-members"
+                                    >
                                         Voir tous les membres
                                     </button>
 
                                     <div class="p-divider"></div>
 
                                     <h4>À retenir</h4>
+
                                     <p class="p-muted p-small">
                                         Les échanges sont propres au groupe sélectionné.
                                     </p>
+
                                     <p class="p-muted p-small">
                                         Les propositions peuvent être consultées dans l'onglet dédié.
                                     </p>
+
                                 </aside>
 
                             </div>
+
                         </div>
 
-                        {{-- MEMBRES DU GROUPE --}}
+                        {{-- ==================================================
+                            MEMBRES DU GROUPE
+                        ================================================== --}}
+
                         <div class="p-group-subview" id="group-members">
+
                             <div class="p-card p-panel">
+
                                 <div class="p-panel-header">
+
                                     <div>
                                         <h3>Participants du groupe</h3>
-                                        <p>Consultez les fiches de démonstration des membres.</p>
+                                        <p>Consultez les fiches des membres.</p>
                                     </div>
 
                                     <input
@@ -2604,29 +2920,50 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                         style="max-width:220px;"
                                         placeholder="Rechercher un membre..."
                                     >
+
                                 </div>
 
                                 <div class="p-member-grid" id="groupMemberGrid"></div>
+
                             </div>
+
                         </div>
 
-                        {{-- PROPOSITIONS --}}
+                        {{-- ==================================================
+                            PROPOSITIONS
+                        ================================================== --}}
+
                         <div class="p-group-subview" id="group-proposals">
+
                             <div class="p-card p-panel">
+
                                 <div class="p-panel-header">
+
                                     <div>
                                         <h3>Propositions et décisions</h3>
                                         <p>Les membres peuvent soumettre des idées et voter.</p>
                                     </div>
 
-                                    <button class="p-btn p-btn-primary p-btn-sm" id="showProposalForm">
-                                        <i class="fa fa-plus"></i> Nouvelle proposition
+                                    <button
+                                        type="button"
+                                        class="p-btn p-btn-primary p-btn-sm"
+                                        id="showProposalForm"
+                                    >
+                                        <i class="fa fa-plus"></i>
+                                        Nouvelle proposition
                                     </button>
+
                                 </div>
 
-                                <form id="proposalForm" style="display:none;" class="mb-3">
+                                <form
+                                    id="proposalForm"
+                                    style="display:none;"
+                                    class="mb-3"
+                                >
+
                                     <div class="p-field">
                                         <label>Titre de la proposition</label>
+
                                         <input
                                             class="p-control"
                                             id="proposalTitle"
@@ -2637,6 +2974,7 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
 
                                     <div class="p-field">
                                         <label>Description</label>
+
                                         <textarea
                                             class="p-control"
                                             id="proposalDescription"
@@ -2649,28 +2987,49 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                         Publier la proposition
                                     </button>
 
-                                    <button type="button" class="p-btn" id="cancelProposal">
+                                    <button
+                                        type="button"
+                                        class="p-btn"
+                                        id="cancelProposal"
+                                    >
                                         Annuler
                                     </button>
+
                                 </form>
 
                                 <div id="proposalList"></div>
+
                             </div>
+
                         </div>
 
-                        {{-- COTISATIONS --}}
+                        {{-- ==================================================
+                            COTISATIONS
+                        ================================================== --}}
+
                         <div class="p-group-subview" id="group-finance">
+
                             <div class="p-card p-panel">
+
                                 <div class="p-panel-header">
+
                                     <div>
                                         <h3>Suivi des cotisations</h3>
-                                        <p>Exemples fictifs de suivi financier du groupe sélectionné.</p>
+                                        <p>
+                                            Exemples de suivi financier du groupe sélectionné.
+                                        </p>
                                     </div>
-                                    <span class="p-badge p-badge-orange">Données de démonstration</span>
+
+                                    <span class="p-badge p-badge-orange">
+                                        Données de démonstration
+                                    </span>
+
                                 </div>
 
                                 <div class="p-table-wrap">
+
                                     <table class="p-table">
+
                                         <thead>
                                             <tr>
                                                 <th>Participant</th>
@@ -2679,15 +3038,25 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                                 <th>Statut</th>
                                             </tr>
                                         </thead>
+
                                         <tbody id="financeTable"></tbody>
+
                                     </table>
+
                                 </div>
+
                             </div>
+
                         </div>
 
-                        {{-- DOCUMENTS DU GROUPE --}}
+                        {{-- ==================================================
+                            DOCUMENTS DU GROUPE
+                        ================================================== --}}
+
                         <div class="p-group-subview" id="group-documents">
+
                             <div class="p-card p-panel">
+
                                 <div class="p-panel-header">
                                     <div>
                                         <h3>Documents du groupe</h3>
@@ -2697,21 +3066,25 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
 
                                 <div class="p-empty">
                                     <i class="fa fa-folder-open-o"></i>
+
                                     <h4>Bibliothèque documentaire</h4>
+
                                     <p>
                                         Cette zone accueillera les documents accessibles
                                         aux membres autorisés du groupe.
                                     </p>
                                 </div>
+
                             </div>
+
                         </div>
 
                     </section>
 
                     {{-- ==================================================
                         INVITATIONS REÇUES
-                        CONTENU DÉPORTÉ DANS UN INCLUDE
                     ================================================== --}}
+
                     @include(
                         'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-liste'
                     )
@@ -2719,8 +3092,11 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                     {{-- ==================================================
                         MESSAGES PRIVÉS
                     ================================================== --}}
+
                     <section class="profile-view" id="profile-private-chat">
+
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
                                 <div>
                                     <div class="p-kicker">MESSAGERIE PERSONNELLE</div>
@@ -2730,7 +3106,9 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                             </div>
 
                             <div class="p-support-layout">
+
                                 <div class="p-card p-support-list">
+
                                     <button class="p-support-ticket active" data-private-contact="1">
                                         <strong>Anne-Marie</strong>
                                         <small>À propos de la prochaine réunion</small>
@@ -2740,9 +3118,11 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                         <strong>Patrick</strong>
                                         <small>Une question sur le groupe</small>
                                     </button>
+
                                 </div>
 
                                 <div class="p-card p-support-chat">
+
                                     <div class="p-chat-toolbar">
                                         <strong id="privateContactName">Conversation avec Anne-Marie</strong>
                                         <span class="p-badge p-badge-green">Privé</span>
@@ -2752,13 +3132,16 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                         <div class="p-support-line">
                                             Bonjour, as-tu vu la proposition concernant la réunion ?
                                         </div>
+
                                         <div class="p-support-line mine">
                                             Oui, je vais la consulter.
                                         </div>
                                     </div>
 
                                     <form class="p-chat-composer" id="privateMessageForm">
+
                                         <div class="p-composer-row">
+
                                             <textarea
                                                 id="privateMessageInput"
                                                 placeholder="Écrire un message..."
@@ -2768,29 +3151,40 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                             <button class="p-btn p-btn-primary" type="submit">
                                                 <i class="fa fa-paper-plane"></i>
                                             </button>
+
                                         </div>
+
                                     </form>
+
                                 </div>
+
                             </div>
+
                         </div>
                     </section>
 
                     {{-- ==================================================
                         ASSISTANCE ADMINISTRATIVE
                     ================================================== --}}
+
                     <section class="profile-view" id="profile-support">
+
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
                                 <div>
                                     <div class="p-kicker">SERVICE ADMINISTRATIF</div>
                                     <h3>Contacter l'administration</h3>
                                     <p>Un espace distinct des discussions entre membres.</p>
                                 </div>
+
                                 <span class="p-badge p-badge-cyan">Support</span>
                             </div>
 
                             <div class="p-support-layout">
+
                                 <div class="p-card p-support-list">
+
                                     <button class="p-support-ticket active" data-support-ticket="1">
                                         <strong>Problème de compte</strong>
                                         <small>Demande en cours · #DEMO-001</small>
@@ -2804,9 +3198,11 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                     <button class="p-btn p-btn-primary p-btn-sm mt-2" id="newSupportTicket">
                                         <i class="fa fa-plus"></i> Nouvelle demande
                                     </button>
+
                                 </div>
 
                                 <div class="p-card p-support-chat">
+
                                     <div class="p-chat-toolbar">
                                         <strong id="supportTicketTitle">Problème de compte</strong>
                                         <span class="p-badge p-badge-orange" id="supportTicketStatus">
@@ -2815,6 +3211,7 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                     </div>
 
                                     <div class="p-support-chat-body" id="supportChatBody">
+
                                         <div class="p-support-line">
                                             <strong>Administration</strong><br>
                                             Bonjour, nous avons bien reçu votre demande.
@@ -2825,10 +3222,13 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                             Bonjour, j'aimerais obtenir des informations
                                             sur la mise à jour de mon compte.
                                         </div>
+
                                     </div>
 
                                     <form class="p-chat-composer" id="supportMessageForm">
+
                                         <div class="p-composer-row">
+
                                             <textarea
                                                 id="supportMessageInput"
                                                 placeholder="Répondre à l'administration..."
@@ -2838,18 +3238,26 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                             <button class="p-btn p-btn-primary" type="submit">
                                                 <i class="fa fa-paper-plane"></i>
                                             </button>
+
                                         </div>
+
                                     </form>
+
                                 </div>
+
                             </div>
+
                         </div>
                     </section>
 
                     {{-- ==================================================
                         MEMBRES ET PROFILS
                     ================================================== --}}
+
                     <section class="profile-view" id="profile-members">
+
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
                                 <div>
                                     <div class="p-kicker">ANNUAIRE COMMUNAUTAIRE</div>
@@ -2859,6 +3267,7 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                             </div>
 
                             <div class="p-context">
+
                                 <div>
                                     <label>GROUPE À CONSULTER</label>
                                     <span class="p-muted p-small">
@@ -2872,25 +3281,32 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                     @foreach($groupesAccessibles as $groupe)
                                         <option value="{{ $groupe->id }}">
                                             {{ $groupe->nom }}
-                                            @if($groupe->statut->code === 'S-G-SUSPENDU')
+
+                                            @if(($groupe->statut->code ?? null) === 'S-G-SUSPENDU')
                                                 (Suspendu)
-                                            @elseif($groupe->statut->code === 'S-G-TERMINE')
+                                            @elseif(($groupe->statut->code ?? null) === 'S-G-TERMINE')
                                                 (Terminé)
                                             @endif
                                         </option>
                                     @endforeach
+
                                 </select>
+
                             </div>
 
                             <div class="p-member-grid" id="allMembersGrid"></div>
+
                         </div>
                     </section>
 
                     {{-- ==================================================
                         COTISATIONS ET SUIVI
                     ================================================== --}}
+
                     <section class="profile-view" id="profile-finance">
+
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
                                 <div>
                                     <div class="p-kicker">SUIVI FINANCIER</div>
@@ -2900,6 +3316,7 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                             </div>
 
                             <div class="p-context">
+
                                 <div>
                                     <label>FILTRER PAR GROUPE</label>
                                     <span class="p-muted p-small">Sélectionnez une tontine.</span>
@@ -2911,18 +3328,23 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                     @foreach($groupesAccessibles as $groupe)
                                         <option value="{{ $groupe->id }}">
                                             {{ $groupe->nom }}
-                                            @if($groupe->statut->code === 'S-G-SUSPENDU')
+
+                                            @if(($groupe->statut->code ?? null) === 'S-G-SUSPENDU')
                                                 (Suspendu)
-                                            @elseif($groupe->statut->code === 'S-G-TERMINE')
+                                            @elseif(($groupe->statut->code ?? null) === 'S-G-TERMINE')
                                                 (Terminé)
                                             @endif
                                         </option>
                                     @endforeach
+
                                 </select>
+
                             </div>
 
                             <div class="p-table-wrap">
+
                                 <table class="p-table">
+
                                     <thead>
                                         <tr>
                                             <th>Groupe</th>
@@ -2932,17 +3354,24 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                             <th>Statut</th>
                                         </tr>
                                     </thead>
+
                                     <tbody id="personalFinanceTable"></tbody>
+
                                 </table>
+
                             </div>
+
                         </div>
                     </section>
 
                     {{-- ==================================================
                         PROPOSITIONS ET VOTES
                     ================================================== --}}
+
                     <section class="profile-view" id="profile-proposals">
+
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
                                 <div>
                                     <div class="p-kicker">PARTICIPATION COLLECTIVE</div>
@@ -2952,6 +3381,7 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                             </div>
 
                             <div class="p-context">
+
                                 <div>
                                     <label>GROUPE</label>
                                     <span class="p-muted p-small">Filtrer les propositions.</span>
@@ -2963,26 +3393,34 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                     @foreach($groupesAccessibles as $groupe)
                                         <option value="{{ $groupe->id }}">
                                             {{ $groupe->nom }}
-                                            @if($groupe->statut->code === 'S-G-SUSPENDU')
+
+                                            @if(($groupe->statut->code ?? null) === 'S-G-SUSPENDU')
                                                 (Suspendu)
-                                            @elseif($groupe->statut->code === 'S-G-TERMINE')
+                                            @elseif(($groupe->statut->code ?? null) === 'S-G-TERMINE')
                                                 (Terminé)
                                             @endif
                                         </option>
                                     @endforeach
+
                                 </select>
+
                             </div>
 
                             <div id="allProposalList"></div>
+
                         </div>
                     </section>
 
                     {{-- ==================================================
                         NOTIFICATIONS
                     ================================================== --}}
+
                     <section class="profile-view" id="profile-notifications">
+
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
+
                                 <div>
                                     <div class="p-kicker">CENTRE DE NOTIFICATIONS</div>
                                     <h3>Mes notifications</h3>
@@ -2992,56 +3430,72 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                 <button class="p-btn p-btn-sm" id="markNotificationsRead">
                                     Tout marquer comme lu
                                 </button>
+
                             </div>
 
                             <div id="notificationList">
 
                                 {{-- NOTIFICATION LIÉE AUX INVITATIONS --}}
+
                                 @include(
                                     'dependances.templates.admins.gestions.communautes.profils._includes.invitations.invitation-apercu',
                                     ['emplacement' => 'notification']
                                 )
 
                                 <div class="p-mini-member">
+
                                     <div class="p-mini-avatar">
                                         <i class="fa fa-comments"></i>
                                     </div>
+
                                     <div>
                                         <strong>Nouvelle réponse dans une discussion</strong>
                                         <small>Les Bâtisseurs · Aujourd'hui</small>
                                     </div>
+
                                     <span class="p-badge p-badge-cyan">Nouveau</span>
+
                                 </div>
 
                                 <div class="p-mini-member">
+
                                     <div class="p-mini-avatar">
                                         <i class="fa fa-money"></i>
                                     </div>
+
                                     <div>
                                         <strong>Une cotisation a été validée</strong>
                                         <small>Solidarité Plus · Hier</small>
                                     </div>
+
                                 </div>
 
                                 <div class="p-mini-member">
+
                                     <div class="p-mini-avatar">
                                         <i class="fa fa-shield"></i>
                                     </div>
+
                                     <div>
                                         <strong>Réponse de l'administration</strong>
                                         <small>Votre demande de compte · Hier</small>
                                     </div>
+
                                 </div>
 
                             </div>
+
                         </div>
                     </section>
 
                     {{-- ==================================================
                         DOCUMENTS PERSONNELS
                     ================================================== --}}
+
                     <section class="profile-view" id="profile-documents">
+
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
                                 <div>
                                     <div class="p-kicker">DOCUMENTS PERSONNELS</div>
@@ -3052,20 +3506,26 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
 
                             <div class="p-empty">
                                 <i class="fa fa-folder-open-o"></i>
+
                                 <h4>Votre espace documentaire</h4>
+
                                 <p>
                                     Cette rubrique sera raccordée à tes pièces justificatives existantes :
                                     type, numéro, fichier et date d'expiration.
                                 </p>
                             </div>
+
                         </div>
                     </section>
 
                     {{-- ==================================================
                         SÉCURITÉ ET AIDE
                     ================================================== --}}
+
                     <section class="profile-view" id="profile-security">
+
                         <div class="p-card p-panel">
+
                             <div class="p-panel-header">
                                 <div>
                                     <div class="p-kicker">PROTECTION DU COMPTE</div>
@@ -3075,39 +3535,52 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                             </div>
 
                             <div class="p-mini-member">
+
                                 <div class="p-mini-avatar">
                                     <i class="fa fa-key"></i>
                                 </div>
+
                                 <div>
                                     <strong>Mot de passe</strong>
                                     <small>Gestion de votre accès.</small>
                                 </div>
+
                                 <button class="p-btn p-btn-sm">Consulter</button>
+
                             </div>
 
                             <div class="p-mini-member">
+
                                 <div class="p-mini-avatar">
                                     <i class="fa fa-lock"></i>
                                 </div>
+
                                 <div>
                                     <strong>Confidentialité</strong>
                                     <small>Informations personnelles et visibilité.</small>
                                 </div>
+
                                 <button class="p-btn p-btn-sm">Consulter</button>
+
                             </div>
 
                             <div class="p-mini-member">
+
                                 <div class="p-mini-avatar">
                                     <i class="fa fa-question-circle"></i>
                                 </div>
+
                                 <div>
                                     <strong>Centre d'aide</strong>
                                     <small>Questions et demandes d'assistance.</small>
                                 </div>
+
                                 <button class="p-btn p-btn-sm" data-open-view="profile-support">
                                     Contacter
                                 </button>
+
                             </div>
+
                         </div>
                     </section>
 
@@ -3118,11 +3591,12 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
 
     {{-- ==========================================================
         MODALE DE CONSULTATION D'UN MEMBRE
-        Les informations affichées sont fictives et publiques
-        dans cette maquette.
     ========================================================== --}}
+
     <div class="modal fade" id="pMemberModal" tabindex="-1" role="dialog" aria-hidden="true">
+
         <div class="modal-dialog modal-dialog-centered" role="document">
+
             <div class="modal-content">
 
                 <div class="modal-header">
@@ -3136,12 +3610,14 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                 <div class="modal-body">
 
                     <div class="d-flex align-items-center mb-3">
+
                         <div class="p-avatar mr-3" id="modalMemberInitials">JD</div>
 
                         <div>
                             <h4
                                 id="modalMemberName"
-                                style="font-size:15px;font-weight:800;margin:0 0 5px;">
+                                style="font-size:15px;font-weight:800;margin:0 0 5px;"
+                            >
                                 Jean-Daniel
                             </h4>
 
@@ -3149,6 +3625,7 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                                 Membre
                             </span>
                         </div>
+
                     </div>
 
                     <div class="p-profile-detail">
@@ -3180,6 +3657,7 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                 </div>
 
                 <div class="modal-footer">
+
                     <button type="button" class="p-btn" data-dismiss="modal">
                         Fermer
                     </button>
@@ -3187,784 +3665,910 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                     <button type="button" class="p-btn p-btn-primary" id="modalPrivateMessage">
                         <i class="fa fa-comment"></i> Écrire un message
                     </button>
+
                 </div>
 
             </div>
         </div>
     </div>
 
+    {{-- ==========================================================
+        STYLE DU FILTRE FAVORI
+        À déplacer dans la feuille CSS principale si possible.
+    ========================================================== --}}
+
+    <style>
+        .p-favorite-filter {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-width: 118px;
+            height: 43px;
+            padding: 0 15px;
+            overflow: hidden;
+            border: 1px solid rgba(132, 130, 131, .19);
+            border-radius: 11px;
+            background: rgba(255, 255, 255, .025);
+            color: #929096;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .45px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition:
+                background .25s ease,
+                border-color .25s ease,
+                color .25s ease,
+                box-shadow .25s ease,
+                transform .25s ease;
+        }
+
+        .p-favorite-filter::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                110deg,
+                transparent 20%,
+                rgba(0, 217, 239, .08) 50%,
+                transparent 80%
+            );
+            opacity: 0;
+            transform: translateX(-100%);
+            transition: opacity .3s ease, transform .5s ease;
+        }
+
+        .p-favorite-filter:hover::before {
+            opacity: 1;
+            transform: translateX(100%);
+        }
+
+        .p-favorite-filter:hover {
+            color: #e8fcff;
+            border-color: rgba(0, 217, 239, .35);
+            background: rgba(0, 217, 239, .045);
+            transform: translateY(-1px);
+        }
+
+        .p-favorite-filter-icon {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 23px;
+            height: 23px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, .045);
+            transition: background .25s ease, color .25s ease;
+        }
+
+        .p-favorite-filter-icon i {
+            font-size: 11px;
+            color: #85838b;
+            transition: color .25s ease, transform .25s ease;
+        }
+
+        .p-favorite-filter-label {
+            position: relative;
+            z-index: 1;
+        }
+
+        .p-favorite-filter-indicator {
+            position: relative;
+            z-index: 1;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #55535a;
+            transition: background .25s ease, box-shadow .25s ease;
+        }
+
+        .p-favorite-filter.active,
+        .p-favorite-filter[aria-pressed="true"] {
+            color: #00e5ff;
+            border-color: rgba(0, 217, 239, .48);
+            background: linear-gradient(
+                135deg,
+                rgba(0, 217, 239, .12),
+                rgba(0, 217, 239, .035)
+            );
+            box-shadow:
+                inset 0 0 15px rgba(0, 217, 239, .035),
+                0 0 16px rgba(0, 217, 239, .055);
+        }
+
+        .p-favorite-filter.active .p-favorite-filter-icon,
+        .p-favorite-filter[aria-pressed="true"] .p-favorite-filter-icon {
+            background: rgba(0, 217, 239, .13);
+        }
+
+        .p-favorite-filter.active .p-favorite-filter-icon i,
+        .p-favorite-filter[aria-pressed="true"] .p-favorite-filter-icon i {
+            color: #00e5ff;
+            transform: scale(1.12);
+        }
+
+        .p-favorite-filter.active .p-favorite-filter-indicator,
+        .p-favorite-filter[aria-pressed="true"] .p-favorite-filter-indicator {
+            background: #00e5ff;
+            box-shadow: 0 0 8px rgba(0, 229, 255, .8);
+        }
+
+        .p-favorite-filter:focus-visible {
+            outline: 2px solid rgba(0, 217, 239, .65);
+            outline-offset: 3px;
+        }
+
+        .p-favorite-filter:active {
+            transform: scale(.97);
+        }
+
+        @media (max-width: 576px) {
+            .p-favorite-filter {
+                min-width: 108px;
+                height: 40px;
+                padding: 0 11px;
+                gap: 8px;
+            }
+        }
+    </style>
+
 @endsection
+
 
 
 
 
 @section('footer')
 <script>
-    (function () {
-        'use strict';
+(function () {
+    'use strict';
+
+    /* ==========================================================
+       PROTECTION CONTRE UNE DOUBLE INITIALISATION
+    ========================================================== */
+
+    if (window.__personalSpaceInitialized) return;
+    window.__personalSpaceInitialized = true;
+
+    document.addEventListener('DOMContentLoaded', function () {
 
         /* ==========================================================
-        PROTECTION CONTRE UNE DOUBLE INITIALISATION
+           1. OUTILS GÉNÉRAUX
         ========================================================== */
 
-        if (window.__personalSpaceInitialized) return;
-        window.__personalSpaceInitialized = true;
+        const $ = (selector, root = document) =>
+            root.querySelector(selector);
 
-        document.addEventListener('DOMContentLoaded', function () {
+        const $$ = (selector, root = document) =>
+            Array.from(root.querySelectorAll(selector));
 
-            /* ==========================================================
-            1. OUTILS GÉNÉRAUX
-            ========================================================== */
+        const escapeText = value => String(value ?? '');
 
-            const $ = (selector, root = document) =>
-                root.querySelector(selector);
+        function element(tag, className, content) {
+            const node = document.createElement(tag);
 
-            const $$ = (selector, root = document) =>
-                Array.from(root.querySelectorAll(selector));
+            if (className) node.className = className;
 
-            const escapeText = value => String(value ?? '');
+            if (content !== undefined) {
+                node.textContent = escapeText(content);
+            }
 
-            function element(tag, className, content) {
-                const node = document.createElement(tag);
+            return node;
+        }
 
-                if (className) node.className = className;
+        function appendText(parent, tag, className, content) {
+            const node = element(tag, className, content);
+            parent.appendChild(node);
+            return node;
+        }
 
-                if (content !== undefined) {
-                    node.textContent = escapeText(content);
+        function initials(name) {
+            return String(name || 'Utilisateur')
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map(part => part.charAt(0).toUpperCase())
+                .join('');
+        }
+
+        function currentTime() {
+            return new Date().toLocaleTimeString('fr-FR', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function emptyState(container, icon, title, description) {
+            if (!container) return;
+
+            container.replaceChildren();
+
+            const wrapper = element('div', 'p-empty');
+            const symbol = element('i', 'fa ' + icon);
+            const heading = element('h4', '', title);
+            const paragraph = element('p', '', description);
+
+            wrapper.append(symbol, heading, paragraph);
+            container.appendChild(wrapper);
+        }
+
+        function showLocalNotice(message) {
+            let notice = $('#profileLocalNotice');
+
+            if (!notice) {
+                notice = element('div');
+                notice.id = 'profileLocalNotice';
+
+                notice.style.cssText = [
+                    'position:fixed',
+                    'right:20px',
+                    'bottom:20px',
+                    'z-index:99999',
+                    'max-width:340px',
+                    'padding:13px 17px',
+                    'border:1px solid rgba(0,229,255,.3)',
+                    'border-radius:10px',
+                    'background:#111116',
+                    'color:#fff',
+                    'font-size:11px',
+                    'box-shadow:0 10px 35px rgba(0,0,0,.4)'
+                ].join(';');
+
+                document.body.appendChild(notice);
+            }
+
+            notice.textContent = message;
+            notice.style.display = 'block';
+
+            clearTimeout(notice._hideTimer);
+
+            notice._hideTimer = setTimeout(function () {
+                notice.style.display = 'none';
+            }, 3000);
+        }
+
+        function getCurrentUserName() {
+            return @json($profileFullName ?: 'Vous');
+        }
+
+        function getCurrentUserInitials() {
+            return @json($profileInitials ?: 'VO');
+        }
+
+        /* ==========================================================
+           2. SÉCURISATION DE LA MODALE PROFIL
+        ========================================================== */
+
+        const memberModal = $('#pMemberModal');
+
+        if (
+            memberModal &&
+            window.jQuery &&
+            typeof window.jQuery.fn.modal === 'function'
+        ) {
+            window.jQuery(memberModal).on(
+                'hidden.bs.modal',
+                function () {
+                    if (!document.querySelector('.modal.show')) {
+                        document.body.classList.remove('modal-open');
+                    }
                 }
+            );
+        }
 
-                return node;
-            }
+        /* ==========================================================
+           3. MODULE GROUPES
+           Le fichier inclus partage le même scope JavaScript.
+        ========================================================== */
 
-            function appendText(parent, tag, className, content) {
-                const node = element(tag, className, content);
-                parent.appendChild(node);
-                return node;
-            }
+        @include('dependances.templates.admins.gestions.communautes.profils._includes.script-groupe')
 
-            function initials(name) {
-                return String(name || 'Utilisateur')
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map(part => part.charAt(0).toUpperCase())
-                    .join('');
-            }
 
-            function currentTime() {
-                return new Date().toLocaleTimeString('fr-FR', {
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
-            }
+        /* ==========================================================
+           4. ÉTAT ET VALIDATION DU GROUPE COURANT
+        ========================================================== */
 
-            function emptyState(container, icon, title, description) {
-                if (!container) return;
-
-                container.replaceChildren();
-
-                const wrapper = element('div', 'p-empty');
-                const symbol = element('i', 'fa ' + icon);
-                const heading = element('h4', '', title);
-                const paragraph = element('p', '', description);
-
-                wrapper.append(symbol, heading, paragraph);
-                container.appendChild(wrapper);
-            }
-
-            function showLocalNotice(message) {
-                let notice = $('#profileLocalNotice');
-
-                if (!notice) {
-                    notice = element('div');
-                    notice.id = 'profileLocalNotice';
-
-                    notice.style.cssText = [
-                        'position:fixed',
-                        'right:20px',
-                        'bottom:20px',
-                        'z-index:99999',
-                        'max-width:340px',
-                        'padding:13px 17px',
-                        'border:1px solid rgba(0,229,255,.3)',
-                        'border-radius:10px',
-                        'background:#111116',
-                        'color:#fff',
-                        'font-size:11px',
-                        'box-shadow:0 10px 35px rgba(0,0,0,.4)'
-                    ].join(';');
-
-                    document.body.appendChild(notice);
-                }
-
-                notice.textContent = message;
-                notice.style.display = 'block';
-
-                clearTimeout(notice._hideTimer);
-
-                notice._hideTimer = setTimeout(function () {
-                    notice.style.display = 'none';
-                }, 3000);
-            }
-
-            function getCurrentUserName() {
-                return @json($profileFullName ?: 'Vous');
-            }
-
-            function getCurrentUserInitials() {
-                return @json($profileInitials ?: 'VO');
-            }
-
-            /* ==========================================================
-            2. SÉCURISATION DE LA MODALE PROFIL
-            ========================================================== */
-
-            const memberModal = $('#pMemberModal');
+        function obtenirGroupeOperationnel() {
 
             if (
-                memberModal &&
-                window.jQuery &&
-                typeof window.jQuery.fn.modal === 'function'
+                typeof selectedGroupId === 'undefined' ||
+                !selectedGroupId ||
+                typeof groups === 'undefined'
             ) {
-                window.jQuery(memberModal).on(
-                    'hidden.bs.modal',
-                    function () {
-                        if (!document.querySelector('.modal.show')) {
-                            document.body.classList.remove('modal-open');
+                return null;
+            }
+
+            const group = groups[String(selectedGroupId)];
+
+            if (!group || !isGroupOperational(group)) {
+                return null;
+            }
+
+            return group;
+        }
+
+        function exigerGroupeOperationnel(message) {
+
+            const group = obtenirGroupeOperationnel();
+
+            if (!group) {
+                showLocalNotice(
+                    message ||
+                    'Choisissez un groupe actif avant de continuer.'
+                );
+
+                return false;
+            }
+
+            return true;
+        }
+
+
+        /* ==========================================================
+           5. MEMBRES PAR GROUPE
+
+           DONNÉES DE DÉMONSTRATION :
+           Elles seront remplacées par les données Laravel.
+        ========================================================== */
+
+        const membersByGroup = {
+
+            1: [
+                {
+                    id: 101,
+                    name: 'Jean-Daniel Moussavou',
+                    role: 'Créateur',
+                    since: 'Janvier 2026',
+                    status: 'Actif',
+                    contribution: 'À jour'
+                },
+                {
+                    id: 102,
+                    name: 'Anne-Marie Obame',
+                    role: 'Membre',
+                    since: 'Janvier 2026',
+                    status: 'Actif',
+                    contribution: 'À jour'
+                },
+                {
+                    id: 103,
+                    name: 'Patrick Mba',
+                    role: 'Trésorier',
+                    since: 'Février 2026',
+                    status: 'Actif',
+                    contribution: 'À jour'
+                },
+                {
+                    id: 104,
+                    name: 'Marie-Louise Nguema',
+                    role: 'Membre',
+                    since: 'Février 2026',
+                    status: 'Actif',
+                    contribution: 'En attente'
+                },
+                {
+                    id: 105,
+                    name: 'David Essono',
+                    role: 'Secrétaire',
+                    since: 'Mars 2026',
+                    status: 'Actif',
+                    contribution: 'À jour'
+                },
+                {
+                    id: 106,
+                    name: 'Sarah Ndong',
+                    role: 'Membre',
+                    since: 'Mars 2026',
+                    status: 'Actif',
+                    contribution: 'À jour'
+                }
+            ],
+
+            2: [
+                {
+                    id: 201,
+                    name: 'Patrick Mba',
+                    role: 'Créateur',
+                    since: 'Février 2026',
+                    status: 'Actif',
+                    contribution: 'À jour'
+                },
+                {
+                    id: 202,
+                    name: 'Anne-Marie Obame',
+                    role: 'Membre',
+                    since: 'Février 2026',
+                    status: 'Actif',
+                    contribution: 'À jour'
+                },
+                {
+                    id: 203,
+                    name: 'David Essono',
+                    role: 'Membre',
+                    since: 'Mars 2026',
+                    status: 'Actif',
+                    contribution: 'En attente'
+                },
+                {
+                    id: 204,
+                    name: 'Clarisse Andeme',
+                    role: 'Trésorière',
+                    since: 'Mars 2026',
+                    status: 'Actif',
+                    contribution: 'À jour'
+                },
+                {
+                    id: 205,
+                    name: 'Kevin Mba',
+                    role: 'Membre',
+                    since: 'Avril 2026',
+                    status: 'Actif',
+                    contribution: 'À jour'
+                }
+            ]
+        };
+
+
+        /* ==========================================================
+           6. DISCUSSIONS PAR GROUPE
+
+           DONNÉES DE DÉMONSTRATION
+        ========================================================== */
+
+        let messageSequence = 100;
+
+        const messagesByGroup = {
+
+            1: [
+                {
+                    id: 1,
+                    author: 'Jean-Daniel Moussavou',
+                    initials: 'JM',
+                    time: '09:15',
+                    type: 'general',
+                    text: 'Bonjour à tous ! J’espère que chacun se porte bien. Nous pouvons commencer à préparer notre prochaine rencontre.',
+                    mine: false,
+                    replies: [
+                        {
+                            author: 'Anne-Marie Obame',
+                            text: 'Bonjour ! Je suis disponible pour la rencontre.',
+                            time: '09:22'
                         }
-                    }
-                );
+                    ]
+                },
+                {
+                    id: 2,
+                    author: 'Patrick Mba',
+                    initials: 'PM',
+                    time: '10:05',
+                    type: 'announcement',
+                    text: 'Petit rappel : pensez à vérifier votre situation de cotisation avant la prochaine échéance.',
+                    mine: false,
+                    replies: []
+                },
+                {
+                    id: 3,
+                    author: 'Anne-Marie Obame',
+                    initials: 'AO',
+                    time: '10:30',
+                    type: 'proposal',
+                    text: 'Je propose que nous étudiions la possibilité de décaler notre prochaine réunion au samedi.',
+                    mine: false,
+                    replies: []
+                }
+            ],
+
+            2: [
+                {
+                    id: 4,
+                    author: 'Patrick Mba',
+                    initials: 'PM',
+                    time: '08:40',
+                    type: 'general',
+                    text: 'Bienvenue dans notre espace de discussion. N’hésitez pas à partager vos idées.',
+                    mine: false,
+                    replies: []
+                },
+                {
+                    id: 5,
+                    author: 'Clarisse Andeme',
+                    initials: 'CA',
+                    time: '09:10',
+                    type: 'announcement',
+                    text: 'La prochaine vérification des cotisations sera effectuée cette semaine.',
+                    mine: false,
+                    replies: []
+                }
+            ]
+        };
+
+
+        /* ==========================================================
+           7. PROPOSITIONS PAR GROUPE
+
+           DONNÉES DE DÉMONSTRATION
+        ========================================================== */
+
+        let proposalSequence = 20;
+
+        const proposalsByGroup = {
+
+            1: [
+                {
+                    id: 1,
+                    title: 'Décaler la prochaine réunion au samedi',
+                    description: 'Organiser notre prochaine rencontre le samedi afin de permettre à davantage de membres d’être présents.',
+                    author: 'Anne-Marie Obame',
+                    votesYes: 7,
+                    votesNo: 2,
+                    status: 'En cours',
+                    voted: null
+                },
+                {
+                    id: 2,
+                    title: 'Créer un fonds de solidarité',
+                    description: 'Étudier la mise en place d’un fonds destiné à accompagner les membres en difficulté.',
+                    author: 'Patrick Mba',
+                    votesYes: 9,
+                    votesNo: 1,
+                    status: 'En cours',
+                    voted: null
+                }
+            ],
+
+            2: [
+                {
+                    id: 3,
+                    title: 'Organiser une rencontre communautaire',
+                    description: 'Prévoir une rencontre pour faire le point sur les objectifs du groupe.',
+                    author: 'Clarisse Andeme',
+                    votesYes: 5,
+                    votesNo: 1,
+                    status: 'En cours',
+                    voted: null
+                }
+            ]
+        };
+
+
+        /* ==========================================================
+           8. DONNÉES FINANCIÈRES
+
+           DONNÉES DE DÉMONSTRATION
+        ========================================================== */
+
+        const financeByGroup = {
+
+            1: [
+                {
+                    member: 'Jean-Daniel Moussavou',
+                    period: 'Décembre 2026',
+                    amount: '25 000 FCFA',
+                    date: '05/12/2026',
+                    status: 'Validée'
+                },
+                {
+                    member: 'Anne-Marie Obame',
+                    period: 'Décembre 2026',
+                    amount: '25 000 FCFA',
+                    date: '06/12/2026',
+                    status: 'Validée'
+                },
+                {
+                    member: 'Patrick Mba',
+                    period: 'Décembre 2026',
+                    amount: '25 000 FCFA',
+                    date: '08/12/2026',
+                    status: 'Validée'
+                },
+                {
+                    member: 'Marie-Louise Nguema',
+                    period: 'Décembre 2026',
+                    amount: '25 000 FCFA',
+                    date: '—',
+                    status: 'En attente'
+                }
+            ],
+
+            2: [
+                {
+                    member: 'Patrick Mba',
+                    period: 'Semaine 50',
+                    amount: '10 000 FCFA',
+                    date: '14/12/2026',
+                    status: 'Validée'
+                },
+                {
+                    member: 'Anne-Marie Obame',
+                    period: 'Semaine 50',
+                    amount: '10 000 FCFA',
+                    date: '15/12/2026',
+                    status: 'Validée'
+                },
+                {
+                    member: 'David Essono',
+                    period: 'Semaine 50',
+                    amount: '10 000 FCFA',
+                    date: '—',
+                    status: 'En attente'
+                }
+            ]
+        };
+
+
+        /* ==========================================================
+           9. NAVIGATION ENTRE LES RUBRIQUES
+        ========================================================== */
+
+        let currentViewId = null;
+
+        function openView(viewId) {
+
+            const target = document.getElementById(viewId);
+
+            if (
+                !target ||
+                !target.classList.contains('profile-view')
+            ) {
+                return;
             }
 
-            /* ==========================================================
-            MODULE GROUPES
-            Le fichier inclus partage le même scope JavaScript.
-            ========================================================== */
+            /*
+             * L'espace Discussions nécessite un groupe actif.
+             * On ne laisse pas l'utilisateur entrer dans une vue vide
+             * ou dans un groupe non opérationnel.
+             */
 
-            @include('dependances.templates.admins.gestions.communautes.profils._includes.script-groupe')
-
-            /* ==========================================================
-            5. MEMBRES PAR GROUPE
-            ========================================================== */
-
-            const membersByGroup = {
-                1: [
-                    {
-                        id: 101,
-                        name: 'Jean-Daniel Moussavou',
-                        role: 'Créateur',
-                        since: 'Janvier 2026',
-                        status: 'Actif',
-                        contribution: 'À jour'
-                    },
-                    {
-                        id: 102,
-                        name: 'Anne-Marie Obame',
-                        role: 'Membre',
-                        since: 'Janvier 2026',
-                        status: 'Actif',
-                        contribution: 'À jour'
-                    },
-                    {
-                        id: 103,
-                        name: 'Patrick Mba',
-                        role: 'Trésorier',
-                        since: 'Février 2026',
-                        status: 'Actif',
-                        contribution: 'À jour'
-                    },
-                    {
-                        id: 104,
-                        name: 'Marie-Louise Nguema',
-                        role: 'Membre',
-                        since: 'Février 2026',
-                        status: 'Actif',
-                        contribution: 'En attente'
-                    },
-                    {
-                        id: 105,
-                        name: 'David Essono',
-                        role: 'Secrétaire',
-                        since: 'Mars 2026',
-                        status: 'Actif',
-                        contribution: 'À jour'
-                    },
-                    {
-                        id: 106,
-                        name: 'Sarah Ndong',
-                        role: 'Membre',
-                        since: 'Mars 2026',
-                        status: 'Actif',
-                        contribution: 'À jour'
-                    }
-                ],
-
-                2: [
-                    {
-                        id: 201,
-                        name: 'Patrick Mba',
-                        role: 'Créateur',
-                        since: 'Février 2026',
-                        status: 'Actif',
-                        contribution: 'À jour'
-                    },
-                    {
-                        id: 202,
-                        name: 'Anne-Marie Obame',
-                        role: 'Membre',
-                        since: 'Février 2026',
-                        status: 'Actif',
-                        contribution: 'À jour'
-                    },
-                    {
-                        id: 203,
-                        name: 'David Essono',
-                        role: 'Membre',
-                        since: 'Mars 2026',
-                        status: 'Actif',
-                        contribution: 'En attente'
-                    },
-                    {
-                        id: 204,
-                        name: 'Clarisse Andeme',
-                        role: 'Trésorière',
-                        since: 'Mars 2026',
-                        status: 'Actif',
-                        contribution: 'À jour'
-                    },
-                    {
-                        id: 205,
-                        name: 'Kevin Mba',
-                        role: 'Membre',
-                        since: 'Avril 2026',
-                        status: 'Actif',
-                        contribution: 'À jour'
-                    }
-                ]
-            };
-
-            /* ==========================================================
-            6. DISCUSSIONS PAR GROUPE
-            ========================================================== */
-
-            let messageSequence = 100;
-
-            const messagesByGroup = {
-                1: [
-                    {
-                        id: 1,
-                        author: 'Jean-Daniel Moussavou',
-                        initials: 'JM',
-                        time: '09:15',
-                        type: 'general',
-                        text: 'Bonjour à tous ! J’espère que chacun se porte bien. Nous pouvons commencer à préparer notre prochaine rencontre.',
-                        mine: false,
-                        replies: [
-                            {
-                                author: 'Anne-Marie Obame',
-                                text: 'Bonjour ! Je suis disponible pour la rencontre.',
-                                time: '09:22'
-                            }
-                        ]
-                    },
-                    {
-                        id: 2,
-                        author: 'Patrick Mba',
-                        initials: 'PM',
-                        time: '10:05',
-                        type: 'announcement',
-                        text: 'Petit rappel : pensez à vérifier votre situation de cotisation avant la prochaine échéance.',
-                        mine: false,
-                        replies: []
-                    },
-                    {
-                        id: 3,
-                        author: 'Anne-Marie Obame',
-                        initials: 'AO',
-                        time: '10:30',
-                        type: 'proposal',
-                        text: 'Je propose que nous étudiions la possibilité de décaler notre prochaine réunion au samedi.',
-                        mine: false,
-                        replies: []
-                    }
-                ],
-
-                2: [
-                    {
-                        id: 4,
-                        author: 'Patrick Mba',
-                        initials: 'PM',
-                        time: '08:40',
-                        type: 'general',
-                        text: 'Bienvenue dans notre espace de discussion. N’hésitez pas à partager vos idées.',
-                        mine: false,
-                        replies: []
-                    },
-                    {
-                        id: 5,
-                        author: 'Clarisse Andeme',
-                        initials: 'CA',
-                        time: '09:10',
-                        type: 'announcement',
-                        text: 'La prochaine vérification des cotisations sera effectuée cette semaine.',
-                        mine: false,
-                        replies: []
-                    }
-                ]
-            };
-
-            /* ==========================================================
-            7. PROPOSITIONS PAR GROUPE
-            ========================================================== */
-
-            let proposalSequence = 20;
-
-            const proposalsByGroup = {
-                1: [
-                    {
-                        id: 1,
-                        title: 'Décaler la prochaine réunion au samedi',
-                        description: 'Organiser notre prochaine rencontre le samedi afin de permettre à davantage de membres d’être présents.',
-                        author: 'Anne-Marie Obame',
-                        votesYes: 7,
-                        votesNo: 2,
-                        status: 'En cours',
-                        voted: null
-                    },
-                    {
-                        id: 2,
-                        title: 'Créer un fonds de solidarité',
-                        description: 'Étudier la mise en place d’un fonds destiné à accompagner les membres en difficulté.',
-                        author: 'Patrick Mba',
-                        votesYes: 9,
-                        votesNo: 1,
-                        status: 'En cours',
-                        voted: null
-                    }
-                ],
-
-                2: [
-                    {
-                        id: 3,
-                        title: 'Organiser une rencontre communautaire',
-                        description: 'Prévoir une rencontre pour faire le point sur les objectifs du groupe.',
-                        author: 'Clarisse Andeme',
-                        votesYes: 5,
-                        votesNo: 1,
-                        status: 'En cours',
-                        voted: null
-                    }
-                ]
-            };
-
-            /* ==========================================================
-            8. DONNÉES FINANCIÈRES
-            ========================================================== */
-
-            const financeByGroup = {
-                1: [
-                    {
-                        member: 'Jean-Daniel Moussavou',
-                        period: 'Décembre 2026',
-                        amount: '25 000 FCFA',
-                        date: '05/12/2026',
-                        status: 'Validée'
-                    },
-                    {
-                        member: 'Anne-Marie Obame',
-                        period: 'Décembre 2026',
-                        amount: '25 000 FCFA',
-                        date: '06/12/2026',
-                        status: 'Validée'
-                    },
-                    {
-                        member: 'Patrick Mba',
-                        period: 'Décembre 2026',
-                        amount: '25 000 FCFA',
-                        date: '08/12/2026',
-                        status: 'Validée'
-                    },
-                    {
-                        member: 'Marie-Louise Nguema',
-                        period: 'Décembre 2026',
-                        amount: '25 000 FCFA',
-                        date: '—',
-                        status: 'En attente'
-                    }
-                ],
-
-                2: [
-                    {
-                        member: 'Patrick Mba',
-                        period: 'Semaine 50',
-                        amount: '10 000 FCFA',
-                        date: '14/12/2026',
-                        status: 'Validée'
-                    },
-                    {
-                        member: 'Anne-Marie Obame',
-                        period: 'Semaine 50',
-                        amount: '10 000 FCFA',
-                        date: '15/12/2026',
-                        status: 'Validée'
-                    },
-                    {
-                        member: 'David Essono',
-                        period: 'Semaine 50',
-                        amount: '10 000 FCFA',
-                        date: '—',
-                        status: 'En attente'
-                    }
-                ]
-            };
-
-            /* ==========================================================
-            9. NAVIGATION ENTRE LES RUBRIQUES
-            ========================================================== */
-
-            let currentViewId = null;
-
-            function openView(viewId) {
-                const target = document.getElementById(viewId);
-
-                if (
-                    !target ||
-                    !target.classList.contains('profile-view')
-                ) {
-                    return;
-                }
-
-                const viewChanged = currentViewId !== viewId;
-
-                $$('.profile-view').forEach(view => {
-                    view.classList.toggle('active', view === target);
-                });
-
-                $$('.p-nav[data-view]').forEach(button => {
-                    button.classList.toggle(
-                        'active',
-                        button.dataset.view === viewId
-                    );
-                });
-
-                currentViewId = viewId;
-
-                switch (viewId) {
-                    case 'profile-group-chat':
-                        renderCurrentGroup();
-                        break;
-
-                    case 'profile-members':
-                        renderAllMembers();
-                        break;
-
-                    case 'profile-finance':
-                        renderPersonalFinance();
-                        break;
-
-                    case 'profile-proposals':
-                        renderAllProposals();
-                        break;
-
-                    case 'profile-private-chat':
-                        renderPrivateConversation();
-                        break;
-
-                    case 'profile-support':
-                        renderSupportConversation();
-                        break;
-
-                    case 'profile-notifications':
-                        updateUnreadMetric();
-                        break;
-                }
-
-                if (viewChanged) {
-                    window.scrollTo(0, 0);
-                }
-            }
-
-            document.addEventListener('click', function (event) {
-                const target = event.target;
-
-                if (!(target instanceof Element)) return;
-
-                const navButton = target.closest('.p-nav[data-view]');
-
-                if (navButton) {
-                    event.preventDefault();
-                    openView(navButton.dataset.view);
-                    return;
-                }
-
-                const openButton = target.closest('[data-open-view]');
-
-                if (openButton) {
-                    event.preventDefault();
-                    openView(openButton.dataset.openView);
-                }
-            });
-
-            /* ==========================================================
-            12. DISCUSSIONS : AFFICHAGE
-            ========================================================== */
-
-            function renderMessages() {
-                const container = $('#groupMessages');
-
-                if (!container) return;
-
-                container.replaceChildren();
-
-                const messages = messagesByGroup[selectedGroupId] || [];
-
-                const filtered = messages.filter(message =>
-                    selectedChatFilter === 'all' ||
-                    message.type === selectedChatFilter
+            if (
+                viewId === 'profile-group-chat' &&
+                !obtenirGroupeOperationnel()
+            ) {
+                showLocalNotice(
+                    'Définissez ou ouvrez un groupe actif pour accéder aux discussions.'
                 );
 
-                if (!filtered.length) {
-                    emptyState(
-                        container,
-                        'fa-comments-o',
-                        'Aucun message',
-                        'Aucun message ne correspond à ce filtre dans ce groupe.'
-                    );
-
-                    return;
-                }
-
-                filtered.forEach(message => {
-                    const row = element(
-                        'div',
-                        'p-message' + (message.mine ? ' mine' : '')
-                    );
-
-                    const avatar = element(
-                        'div',
-                        'p-message-avatar',
-                        message.initials || initials(message.author)
-                    );
-
-                    const content = element('div', 'p-message-content');
-
-                    const author = element(
-                        'div',
-                        'p-message-author',
-                        message.author + ' · ' + message.time
-                    );
-
-                    const bubble = element(
-                        'div',
-                        'p-message-bubble',
-                        message.text
-                    );
-
-                    const typeLabel =
-                        message.type === 'announcement'
-                            ? 'Annonce'
-                            : message.type === 'proposal'
-                                ? 'Proposition'
-                                : 'Discussion générale';
-
-                    const time = element(
-                        'small',
-                        'p-message-time',
-                        typeLabel
-                    );
-
-                    const actions = element('div', 'p-message-actions');
-
-                    const replyButton = element(
-                        'button',
-                        '',
-                        'Répondre'
-                    );
-
-                    replyButton.type = 'button';
-                    replyButton.dataset.replyId = message.id;
-
-                    actions.appendChild(replyButton);
-
-                    content.append(author, bubble, time, actions);
-
-                    if (message.replies && message.replies.length) {
-                        const replies = element('div', 'p-replies');
-
-                        message.replies.forEach(reply => {
-                            const line = element('div', 'p-reply');
-
-                            line.append(
-                                element('strong', '', reply.author + ' : '),
-                                document.createTextNode(reply.text)
-                            );
-
-                            if (reply.time) {
-                                line.appendChild(
-                                    element(
-                                        'small',
-                                        'p-message-time',
-                                        reply.time
-                                    )
-                                );
-                            }
-
-                            replies.appendChild(line);
-                        });
-
-                        content.appendChild(replies);
-                    }
-
-                    row.append(avatar, content);
-                    container.appendChild(row);
-                });
-
-                container.scrollTop = container.scrollHeight;
+                return;
             }
 
-            function resetReplyIndicator() {
-                const indicator = $('#replyingIndicator');
+            const viewChanged = currentViewId !== viewId;
 
-                if (!indicator) return;
+            $$('.profile-view').forEach(view => {
+                view.classList.toggle('active', view === target);
+            });
 
-                const cancel = $('#cancelReply');
-
-                indicator.style.display = 'none';
-                indicator.textContent = 'Réponse à un message';
-
-                if (cancel) indicator.appendChild(cancel);
-            }
-
-            function setReplyTarget(messageId) {
-                const messages = messagesByGroup[selectedGroupId] || [];
-
-                const message = messages.find(item =>
-                    String(item.id) === String(messageId)
+            $$('.p-nav[data-view]').forEach(button => {
+                button.classList.toggle(
+                    'active',
+                    button.dataset.view === viewId
                 );
+            });
 
-                if (!message) return;
+            currentViewId = viewId;
 
-                replyTargetId = message.id;
+            switch (viewId) {
 
-                const indicator = $('#replyingIndicator');
-                const cancel = $('#cancelReply');
+                case 'profile-group-chat':
+                    renderCurrentGroup();
+                    break;
 
-                if (indicator) {
-                    indicator.style.display = 'block';
+                case 'profile-members':
+                    renderAllMembers();
+                    break;
 
-                    indicator.textContent =
-                        'Réponse à ' +
-                        message.author +
-                        ' : ' +
-                        message.text.substring(0, 65) +
-                        (message.text.length > 65 ? '…' : ' ');
+                case 'profile-finance':
+                    renderPersonalFinance();
+                    break;
 
-                    if (cancel) indicator.appendChild(cancel);
-                }
+                case 'profile-proposals':
+                    renderAllProposals();
+                    break;
 
-                $('#groupMessageInput')?.focus();
+                case 'profile-private-chat':
+                    renderPrivateConversation();
+                    break;
+
+                case 'profile-support':
+                    renderSupportConversation();
+                    break;
+
+                case 'profile-notifications':
+                    updateUnreadMetric();
+                    break;
             }
 
-            $$('.p-chat-filter[data-chat-filter]').forEach(button => {
-                button.addEventListener('click', function () {
-                    selectedChatFilter = this.dataset.chatFilter;
+            if (viewChanged) {
+                window.scrollTo(0, 0);
+            }
+        }
 
-                    $$('.p-chat-filter').forEach(item => {
-                        item.classList.toggle('active', item === this);
-                    });
 
-                    renderMessages();
-                });
-            });
+        document.addEventListener('click', function (event) {
 
-            $('#groupMessages')?.addEventListener('click', function (event) {
-                const target = event.target;
+            const target = event.target;
 
-                if (!(target instanceof Element)) return;
+            if (!(target instanceof Element)) return;
 
-                const button = target.closest('[data-reply-id]');
+            const navButton = target.closest('.p-nav[data-view]');
 
-                if (!button) return;
-
-                setReplyTarget(button.dataset.replyId);
-            });
-
-            $('#cancelReply')?.addEventListener('click', function () {
-                replyTargetId = null;
-                resetReplyIndicator();
-            });
-
-            /* ==========================================================
-            13. DISCUSSIONS : ENVOI ET RÉPONSES
-            ========================================================== */
-
-            const groupMessageForm = $('#groupMessageForm');
-
-            groupMessageForm?.addEventListener('submit', function (event) {
+            if (navButton) {
                 event.preventDefault();
+                openView(navButton.dataset.view);
+                return;
+            }
 
-                const input = $('#groupMessageInput');
-                const text = input ? input.value.trim() : '';
+            const openButton = target.closest('[data-open-view]');
 
-                if (!text) return;
+            if (openButton) {
+                event.preventDefault();
+                openView(openButton.dataset.openView);
+            }
+        });
 
-                const messages = messagesByGroup[selectedGroupId] || [];
 
-                if (replyTargetId !== null) {
-                    const parent = messages.find(item =>
-                        item.id === replyTargetId
-                    );
+        /* ==========================================================
+           10. DISCUSSIONS : AFFICHAGE
+        ========================================================== */
 
-                    if (parent) {
-                        parent.replies = parent.replies || [];
+        function renderMessages() {
 
-                        parent.replies.push({
-                            author: getCurrentUserName(),
-                            text,
-                            time: currentTime()
-                        });
-                    }
+            const container = $('#groupMessages');
 
-                    replyTargetId = null;
-                    resetReplyIndicator();
+            if (!container) return;
 
-                } else {
-                    messages.push({
-                        id: ++messageSequence,
-                        author: getCurrentUserName(),
-                        initials: getCurrentUserInitials(),
-                        time: currentTime(),
-                        type: 'general',
-                        text,
-                        mine: true,
-                        replies: []
+            container.replaceChildren();
+
+            if (!obtenirGroupeOperationnel()) {
+                emptyState(
+                    container,
+                    'fa-comments-o',
+                    'Aucun groupe sélectionné',
+                    'Choisissez un groupe actif pour consulter ses discussions.'
+                );
+
+                return;
+            }
+
+            const messages = messagesByGroup[selectedGroupId] || [];
+
+            const filtered = messages.filter(message =>
+                selectedChatFilter === 'all' ||
+                message.type === selectedChatFilter
+            );
+
+            if (!filtered.length) {
+                emptyState(
+                    container,
+                    'fa-comments-o',
+                    'Aucun message',
+                    'Aucun message ne correspond à ce filtre dans ce groupe.'
+                );
+
+                return;
+            }
+
+            filtered.forEach(message => {
+
+                const row = element(
+                    'div',
+                    'p-message' + (message.mine ? ' mine' : '')
+                );
+
+                const avatar = element(
+                    'div',
+                    'p-message-avatar',
+                    message.initials || initials(message.author)
+                );
+
+                const content = element('div', 'p-message-content');
+
+                const author = element(
+                    'div',
+                    'p-message-author',
+                    message.author + ' · ' + message.time
+                );
+
+                const bubble = element(
+                    'div',
+                    'p-message-bubble',
+                    message.text
+                );
+
+                const typeLabel =
+                    message.type === 'announcement'
+                        ? 'Annonce'
+                        : message.type === 'proposal'
+                            ? 'Proposition'
+                            : 'Discussion générale';
+
+                const time = element(
+                    'small',
+                    'p-message-time',
+                    typeLabel
+                );
+
+                const actions = element('div', 'p-message-actions');
+
+                const replyButton = element(
+                    'button',
+                    '',
+                    'Répondre'
+                );
+
+                replyButton.type = 'button';
+                replyButton.dataset.replyId = message.id;
+
+                actions.appendChild(replyButton);
+
+                content.append(author, bubble, time, actions);
+
+                if (message.replies && message.replies.length) {
+
+                    const replies = element('div', 'p-replies');
+
+                    message.replies.forEach(reply => {
+
+                        const line = element('div', 'p-reply');
+
+                        line.append(
+                            element('strong', '', reply.author + ' : '),
+                            document.createTextNode(reply.text)
+                        );
+
+                        if (reply.time) {
+                            line.appendChild(
+                                element(
+                                    'small',
+                                    'p-message-time',
+                                    reply.time
+                                )
+                            );
+                        }
+
+                        replies.appendChild(line);
                     });
+
+                    content.appendChild(replies);
                 }
 
-                input.value = '';
-                selectedChatFilter = 'all';
-
-                $$('.p-chat-filter').forEach(button => {
-                    button.classList.toggle(
-                        'active',
-                        button.dataset.chatFilter === 'all'
-                    );
-                });
-
-                renderMessages();
-
-                // FUTUR LARAVEL :
-                // Envoyer le message avec groupe_id et éventuellement
-                // message_parent_id. Vérifier l'adhésion avant insertion.
+                row.append(avatar, content);
+                container.appendChild(row);
             });
 
-            /* ==========================================================
-            14. MEMBRES : ANNUAIRE ET FICHES
-            ========================================================== */
+            container.scrollTop = container.scrollHeight;
+        }
 
-            function createMemberCard(member) {
-                const card = element('div', 'p-member-card');
-                const top = element('div', 'p-member-card-top');
+
+        function renderMiniMembers() {
+
+            const container = $('#chatMiniMembers');
+
+            if (!container) return;
+
+            container.replaceChildren();
+
+            if (!obtenirGroupeOperationnel()) {
+                emptyState(
+                    container,
+                    'fa-users',
+                    'Aucun groupe sélectionné',
+                    'Les membres apparaîtront ici lorsque vous ouvrirez un groupe actif.'
+                );
+
+                return;
+            }
+
+            const members = (
+                membersByGroup[selectedGroupId] || []
+            ).slice(0, 5);
+
+            members.forEach(member => {
+
+                const row = element('div', 'p-mini-member');
 
                 const avatar = element(
                     'div',
@@ -3974,903 +4578,189 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
 
                 const identity = element('div');
 
-                appendText(identity, 'h4', '', member.name);
+                appendText(identity, 'strong', '', member.name);
                 appendText(identity, 'small', '', member.role);
 
-                top.append(avatar, identity);
+                row.append(avatar, identity);
 
-                const status = element(
-                    'span',
-                    'p-badge ' +
-                    (member.status === 'Actif'
-                        ? 'p-badge-green'
-                        : 'p-badge-orange'),
-                    member.status
-                );
+                container.appendChild(row);
+            });
+        }
 
-                const description = element(
-                    'p',
-                    '',
-                    'Membre depuis : ' + member.since
-                );
 
-                const button = element(
-                    'button',
-                    'p-btn p-btn-sm',
-                    'Consulter le profil'
-                );
+        /* ==========================================================
+           11. RÉPONSES AUX MESSAGES
+        ========================================================== */
 
-                button.type = 'button';
-                button.dataset.memberId = member.id;
+        function resetReplyIndicator() {
 
-                card.append(top, status, description, button);
+            const indicator = $('#replyingIndicator');
 
-                return card;
+            if (!indicator) return;
+
+            const cancel = $('#cancelReply');
+
+            indicator.style.display = 'none';
+            indicator.textContent = 'Réponse à un message';
+
+            if (cancel) {
+                indicator.appendChild(cancel);
             }
+        }
 
-            function renderGroupMembers() {
-                const container = $('#groupMemberGrid');
 
-                if (!container) return;
+        function setReplyTarget(messageId) {
 
-                container.replaceChildren();
+            if (!exigerGroupeOperationnel()) return;
 
-                const search = ($('#memberSearch')?.value || '')
-                    .trim()
-                    .toLowerCase();
+            const messages = messagesByGroup[selectedGroupId] || [];
 
-                const members = (membersByGroup[selectedGroupId] || [])
-                    .filter(member =>
-                        member.name.toLowerCase().includes(search)
-                    );
-
-                if (!members.length) {
-                    emptyState(
-                        container,
-                        'fa-user-times',
-                        'Aucun membre trouvé',
-                        'Essayez avec un autre nom ou prénom.'
-                    );
-
-                    return;
-                }
-
-                members.forEach(member => {
-                    container.appendChild(createMemberCard(member));
-                });
-            }
-
-            function renderAllMembers() {
-                const container = $('#allMembersGrid');
-
-                if (!container) return;
-
-                container.replaceChildren();
-
-                const members = membersByGroup[selectedGroupId] || [];
-
-                if (!members.length) {
-                    emptyState(
-                        container,
-                        'fa-users',
-                        'Aucun membre disponible',
-                        'Aucun membre fictif n’est associé à ce groupe.'
-                    );
-
-                    return;
-                }
-
-                members.forEach(member => {
-                    container.appendChild(createMemberCard(member));
-                });
-            }
-
-            $('#memberSearch')?.addEventListener(
-                'input',
-                renderGroupMembers
+            const message = messages.find(item =>
+                String(item.id) === String(messageId)
             );
 
-            function openMemberProfile(memberId) {
-                const member = (membersByGroup[selectedGroupId] || [])
-                    .find(item =>
-                        String(item.id) === String(memberId)
-                    );
+            if (!message) return;
 
-                if (!member) return;
+            replyTargetId = message.id;
 
-                const group = groups[selectedGroupId];
+            const indicator = $('#replyingIndicator');
+            const cancel = $('#cancelReply');
 
-                if (!group) return;
+            if (indicator) {
 
-                selectedMember = member;
+                indicator.style.display = 'block';
 
-                const values = {
-                    '#modalMemberInitials': initials(member.name),
-                    '#modalMemberName': member.name,
-                    '#modalMemberRole': member.role,
-                    '#modalMemberGroup': group.name,
-                    '#modalMemberSince': member.since,
-                    '#modalMemberStatus': member.status,
-                    '#modalMemberContribution': member.contribution
-                };
+                indicator.textContent =
+                    'Réponse à ' +
+                    message.author +
+                    ' : ' +
+                    message.text.substring(0, 65) +
+                    (message.text.length > 65 ? '…' : ' ');
 
-                Object.entries(values).forEach(([selector, value]) => {
-                    const node = $(selector);
+                if (cancel) {
+                    indicator.appendChild(cancel);
+                }
+            }
 
-                    if (node) {
-                        node.textContent = value ?? '';
-                    }
+            $('#groupMessageInput')?.focus();
+        }
+
+
+        /* ==========================================================
+           12. FILTRES DE DISCUSSION
+        ========================================================== */
+
+        $$('.p-chat-filter[data-chat-filter]').forEach(button => {
+
+            button.addEventListener('click', function () {
+
+                selectedChatFilter = this.dataset.chatFilter;
+
+                $$('.p-chat-filter').forEach(item => {
+                    item.classList.toggle('active', item === this);
                 });
 
-                const modal = $('#pMemberModal');
+                renderMessages();
+            });
+        });
 
-                if (!modal) return;
 
-                if (
-                    window.jQuery &&
-                    typeof window.jQuery.fn.modal === 'function'
-                ) {
-                    window.jQuery(modal).modal({
-                        backdrop: true,
-                        keyboard: true,
-                        show: true
-                    });
+        $('#groupMessages')?.addEventListener('click', function (event) {
 
-                } else {
-                    console.error(
-                        'Bootstrap Modal est indisponible. Vérifiez le chargement de jQuery et Bootstrap 4.'
-                    );
+            const target = event.target;
+
+            if (!(target instanceof Element)) return;
+
+            const button = target.closest('[data-reply-id]');
+
+            if (!button) return;
+
+            setReplyTarget(button.dataset.replyId);
+        });
+
+
+        $('#cancelReply')?.addEventListener('click', function () {
+
+            replyTargetId = null;
+            resetReplyIndicator();
+        });
+
+
+        /* ==========================================================
+           13. DISCUSSIONS : ENVOI ET RÉPONSES
+        ========================================================== */
+
+        const groupMessageForm = $('#groupMessageForm');
+
+        groupMessageForm?.addEventListener('submit', function (event) {
+
+            event.preventDefault();
+
+            if (!exigerGroupeOperationnel()) return;
+
+            const input = $('#groupMessageInput');
+            const text = input ? input.value.trim() : '';
+
+            if (!text) return;
+
+            /*
+             * IMPORTANT :
+             * Initialiser et conserver le tableau pour les groupes
+             * qui n'ont pas encore de données de démonstration.
+             */
+
+            if (!messagesByGroup[selectedGroupId]) {
+                messagesByGroup[selectedGroupId] = [];
+            }
+
+            const messages = messagesByGroup[selectedGroupId];
+
+            if (replyTargetId !== null) {
+
+                const parent = messages.find(item =>
+                    String(item.id) === String(replyTargetId)
+                );
+
+                if (!parent) {
+                    replyTargetId = null;
+                    resetReplyIndicator();
 
                     showLocalNotice(
-                        'Impossible d’ouvrir le profil : Bootstrap Modal est indisponible.'
-                    );
-                }
-            }
-
-            [$('#groupMemberGrid'), $('#allMembersGrid')].forEach(container => {
-                if (!container) return;
-
-                container.addEventListener('click', function (event) {
-                    const target = event.target;
-
-                    if (!(target instanceof Element)) return;
-
-                    const button = target.closest('[data-member-id]');
-
-                    if (button) {
-                        openMemberProfile(button.dataset.memberId);
-                    }
-                });
-            });
-
-            $('#modalPrivateMessage')?.addEventListener('click', function () {
-                if (!selectedMember) return;
-
-                // FUTUR LARAVEL :
-                // Ouvrir une conversation après vérification des autorisations.
-
-                if (
-                    window.jQuery &&
-                    $('#pMemberModal') &&
-                    typeof window.jQuery.fn.modal === 'function'
-                ) {
-                    window.jQuery('#pMemberModal').modal('hide');
-                }
-
-                const contactName = $('#privateContactName');
-
-                if (contactName) {
-                    contactName.textContent =
-                        'Conversation avec ' + selectedMember.name;
-                }
-
-                openView('profile-private-chat');
-
-                showLocalNotice(
-                    'Conversation de démonstration ouverte.'
-                );
-            });
-
-            /* ==========================================================
-            15. PROPOSITIONS ET VOTES
-            ========================================================== */
-
-            function createProposalCard(proposal) {
-                const card = element('div', 'p-group-card mb-3');
-                const head = element('div', 'p-group-head');
-
-                const title = element('h4', '', proposal.title);
-
-                const status = element(
-                    'span',
-                    'p-badge p-badge-orange',
-                    proposal.status
-                );
-
-                head.append(title, status);
-
-                const description = element(
-                    'p',
-                    '',
-                    proposal.description
-                );
-
-                const author = element(
-                    'small',
-                    'p-muted',
-                    'Proposée par ' + proposal.author
-                );
-
-                const divider = element('div', 'p-divider');
-                const voteInfo = element('div', 'p-group-meta');
-
-                voteInfo.append(
-                    element('span', '', 'Pour : ' + proposal.votesYes),
-                    element('span', '', 'Contre : ' + proposal.votesNo)
-                );
-
-                const actions = element('div', 'p-group-footer');
-
-                const yes = element(
-                    'button',
-                    'p-btn p-btn-sm p-btn-primary',
-                    proposal.voted === 'yes'
-                        ? 'Vous avez voté pour'
-                        : 'Voter pour'
-                );
-
-                yes.type = 'button';
-                yes.dataset.voteProposal = proposal.id;
-                yes.dataset.vote = 'yes';
-                yes.disabled = !!proposal.voted;
-
-                const no = element(
-                    'button',
-                    'p-btn p-btn-sm',
-                    proposal.voted === 'no'
-                        ? 'Vous avez voté contre'
-                        : 'Voter contre'
-                );
-
-                no.type = 'button';
-                no.dataset.voteProposal = proposal.id;
-                no.dataset.vote = 'no';
-                no.disabled = !!proposal.voted;
-
-                actions.append(yes, no);
-
-                card.append(
-                    head,
-                    description,
-                    author,
-                    divider,
-                    voteInfo,
-                    actions
-                );
-
-                return card;
-            }
-
-            function renderGroupProposals() {
-                const container = $('#proposalList');
-
-                if (!container) return;
-
-                container.replaceChildren();
-
-                const proposals = proposalsByGroup[selectedGroupId] || [];
-
-                if (!proposals.length) {
-                    emptyState(
-                        container,
-                        'fa-lightbulb-o',
-                        'Aucune proposition',
-                        'Les propositions créées dans ce groupe apparaîtront ici.'
+                        'Le message auquel vous souhaitez répondre est introuvable.'
                     );
 
                     return;
                 }
 
-                proposals.forEach(proposal => {
-                    container.appendChild(createProposalCard(proposal));
-                });
-            }
+                parent.replies = parent.replies || [];
 
-            function renderAllProposals() {
-                const container = $('#allProposalList');
-
-                if (!container) return;
-
-                container.replaceChildren();
-
-                const proposals = proposalsByGroup[selectedGroupId] || [];
-
-                if (!proposals.length) {
-                    emptyState(
-                        container,
-                        'fa-lightbulb-o',
-                        'Aucune proposition',
-                        'Aucune proposition disponible pour ce groupe.'
-                    );
-
-                    return;
-                }
-
-                proposals.forEach(proposal => {
-                    container.appendChild(createProposalCard(proposal));
-                });
-            }
-
-            [$('#proposalList'), $('#allProposalList')].forEach(container => {
-                if (!container) return;
-
-                container.addEventListener('click', function (event) {
-                    const target = event.target;
-
-                    if (!(target instanceof Element)) return;
-
-                    const button = target.closest(
-                        '[data-vote-proposal]'
-                    );
-
-                    if (!button) return;
-
-                    const proposal = (
-                        proposalsByGroup[selectedGroupId] || []
-                    ).find(item =>
-                        String(item.id) ===
-                        String(button.dataset.voteProposal)
-                    );
-
-                    if (!proposal || proposal.voted) return;
-
-                    proposal.voted = button.dataset.vote;
-
-                    if (proposal.voted === 'yes') {
-                        proposal.votesYes++;
-                    } else {
-                        proposal.votesNo++;
-                    }
-
-                    renderGroupProposals();
-                    renderAllProposals();
-
-                    // FUTUR LARAVEL :
-                    // Enregistrer le vote et vérifier les règles de participation.
-                });
-            });
-
-            const showProposalForm = $('#showProposalForm');
-            const proposalForm = $('#proposalForm');
-            const cancelProposal = $('#cancelProposal');
-
-            if (showProposalForm && proposalForm) {
-                showProposalForm.addEventListener('click', function () {
-                    proposalForm.style.display = 'block';
-                    $('#proposalTitle')?.focus();
-                });
-            }
-
-            if (cancelProposal && proposalForm) {
-                cancelProposal.addEventListener('click', function () {
-                    proposalForm.reset();
-                    proposalForm.style.display = 'none';
-                });
-            }
-
-            proposalForm?.addEventListener('submit', function (event) {
-                event.preventDefault();
-
-                const title = $('#proposalTitle')?.value.trim();
-                const description = $('#proposalDescription')?.value.trim();
-
-                if (!title || !description) return;
-
-                if (!proposalsByGroup[selectedGroupId]) {
-                    proposalsByGroup[selectedGroupId] = [];
-                }
-
-                proposalsByGroup[selectedGroupId].unshift({
-                    id: ++proposalSequence,
-                    title,
-                    description,
+                parent.replies.push({
                     author: getCurrentUserName(),
-                    votesYes: 0,
-                    votesNo: 0,
-                    status: 'En cours',
-                    voted: null
-                });
-
-                proposalForm.reset();
-                proposalForm.style.display = 'none';
-
-                renderGroupProposals();
-                renderAllProposals();
-
-                showLocalNotice(
-                    'Proposition ajoutée à la démonstration.'
-                );
-
-                // FUTUR LARAVEL : créer la proposition dans le groupe.
-            });
-
-            /* ==========================================================
-            16. COTISATIONS ET SUIVI FINANCIER
-            ========================================================== */
-
-            function statusBadge(status) {
-                return element(
-                    'span',
-                    'p-badge ' +
-                    (status === 'Validée'
-                        ? 'p-badge-green'
-                        : status === 'En attente'
-                            ? 'p-badge-orange'
-                            : 'p-badge-cyan'),
-                    status
-                );
-            }
-
-            function renderGroupFinance() {
-                const container = $('#financeTable');
-
-                if (!container) return;
-
-                container.replaceChildren();
-
-                const rows = financeByGroup[selectedGroupId] || [];
-
-                if (!rows.length) {
-                    const row = document.createElement('tr');
-
-                    const cell = appendText(
-                        row,
-                        'td',
-                        '',
-                        'Aucune donnée financière disponible.'
-                    );
-
-                    cell.colSpan = 4;
-                    container.appendChild(row);
-
-                    return;
-                }
-
-                rows.forEach(item => {
-                    const row = document.createElement('tr');
-
-                    appendText(row, 'td', '', item.member);
-                    appendText(row, 'td', '', item.period);
-                    appendText(row, 'td', '', item.amount);
-
-                    const statusCell = document.createElement('td');
-
-                    statusCell.appendChild(statusBadge(item.status));
-
-                    row.appendChild(statusCell);
-                    container.appendChild(row);
-                });
-            }
-
-            function renderPersonalFinance() {
-                const container = $('#personalFinanceTable');
-
-                if (!container) return;
-
-                container.replaceChildren();
-
-                const rows = financeByGroup[selectedGroupId] || [];
-
-                if (!rows.length) {
-                    const row = document.createElement('tr');
-
-                    const cell = appendText(
-                        row,
-                        'td',
-                        '',
-                        'Aucune donnée financière disponible.'
-                    );
-
-                    cell.colSpan = 5;
-                    container.appendChild(row);
-
-                    return;
-                }
-
-                rows.forEach(item => {
-                    const row = document.createElement('tr');
-
-                    appendText(
-                        row,
-                        'td',
-                        '',
-                        groups[selectedGroupId].name
-                    );
-
-                    appendText(row, 'td', '', item.period);
-                    appendText(row, 'td', '', item.amount);
-                    appendText(row, 'td', '', item.date);
-
-                    const statusCell = document.createElement('td');
-
-                    statusCell.appendChild(statusBadge(item.status));
-
-                    row.appendChild(statusCell);
-                    container.appendChild(row);
-                });
-            }
-
-            /* ==========================================================
-            18. MESSAGES PRIVÉS
-            ========================================================== */
-
-            let selectedPrivateContact = '1';
-
-            const privateConversations = {
-                1: {
-                    name: 'Anne-Marie',
-                    messages: [
-                        {
-                            text: 'Bonjour, as-tu vu la proposition concernant la réunion ?',
-                            mine: false,
-                            time: '09:10'
-                        },
-                        {
-                            text: 'Oui, je vais la consulter.',
-                            mine: true,
-                            time: '09:15'
-                        }
-                    ]
-                },
-
-                2: {
-                    name: 'Patrick',
-                    messages: [
-                        {
-                            text: 'Bonjour, j’ai une question sur le fonctionnement du groupe.',
-                            mine: false,
-                            time: 'Hier'
-                        },
-                        {
-                            text: 'Bonjour Patrick, je t’écoute.',
-                            mine: true,
-                            time: 'Hier'
-                        }
-                    ]
-                }
-            };
-
-            function renderPrivateConversation() {
-                const contact =
-                    privateConversations[selectedPrivateContact];
-
-                const container = $('#privateChatBody');
-                const title = $('#privateContactName');
-
-                if (!contact || !container) return;
-
-                if (title) {
-                    title.textContent =
-                        'Conversation avec ' + contact.name;
-                }
-
-                container.replaceChildren();
-
-                contact.messages.forEach(message => {
-                    const line = element(
-                        'div',
-                        'p-support-line' + (
-                            message.mine ? ' mine' : ''
-                        ),
-                        message.text
-                    );
-
-                    line.appendChild(
-                        element(
-                            'small',
-                            'p-message-time',
-                            message.time || ''
-                        )
-                    );
-
-                    container.appendChild(line);
-                });
-
-                container.scrollTop = container.scrollHeight;
-            }
-
-            $$('[data-private-contact]').forEach(button => {
-                button.addEventListener('click', function () {
-                    selectedPrivateContact = this.dataset.privateContact;
-
-                    $$('[data-private-contact]').forEach(item => {
-                        item.classList.toggle('active', item === this);
-                    });
-
-                    renderPrivateConversation();
-                });
-            });
-
-            const privateMessageForm = $('#privateMessageForm');
-
-            privateMessageForm?.addEventListener('submit', function (event) {
-                event.preventDefault();
-
-                const input = $('#privateMessageInput');
-                const message = input?.value.trim();
-
-                if (!message) return;
-
-                if (!privateConversations[selectedPrivateContact]) return;
-
-                privateConversations[selectedPrivateContact].messages.push({
-                    text: message,
-                    mine: true,
+                    text,
                     time: currentTime()
                 });
 
-                input.value = '';
+                replyTargetId = null;
+                resetReplyIndicator();
 
-                renderPrivateConversation();
+            } else {
 
-                // FUTUR LARAVEL : envoyer le message privé au destinataire.
-            });
-
-            /* ==========================================================
-            19. ASSISTANCE ADMINISTRATIVE
-            ========================================================== */
-
-            let selectedSupportTicket = '1';
-            let supportSequence = 3;
-
-            const supportTickets = {
-                1: {
-                    title: 'Problème de compte',
-                    status: 'En cours',
-                    reference: '#DEMO-001',
-                    messages: [
-                        {
-                            author: 'Administration',
-                            text: 'Bonjour, nous avons bien reçu votre demande. Pouvez-vous préciser le problème rencontré ?',
-                            mine: false
-                        },
-                        {
-                            author: 'Vous',
-                            text: 'Bonjour, j’aimerais obtenir des informations sur la mise à jour de mon compte.',
-                            mine: true
-                        }
-                    ]
-                },
-
-                2: {
-                    title: 'Question sur une tontine',
-                    status: 'Réponse disponible',
-                    reference: '#DEMO-002',
-                    messages: [
-                        {
-                            author: 'Administration',
-                            text: 'Bonjour, nous sommes disponibles pour répondre à votre question sur les tontines.',
-                            mine: false
-                        }
-                    ]
-                }
-            };
-
-            function renderSupportConversation() {
-                const ticket = supportTickets[selectedSupportTicket];
-                const container = $('#supportChatBody');
-
-                if (!ticket || !container) return;
-
-                const title = $('#supportTicketTitle');
-                const status = $('#supportTicketStatus');
-
-                if (title) title.textContent = ticket.title;
-                if (status) status.textContent = ticket.status;
-
-                container.replaceChildren();
-
-                ticket.messages.forEach(message => {
-                    const line = element(
-                        'div',
-                        'p-support-line' + (
-                            message.mine ? ' mine' : ''
-                        )
-                    );
-
-                    if (!message.mine) {
-                        appendText(line, 'strong', '', message.author);
-                        line.appendChild(document.createElement('br'));
-                    }
-
-                    line.appendChild(
-                        document.createTextNode(message.text)
-                    );
-
-                    container.appendChild(line);
-                });
-
-                container.scrollTop = container.scrollHeight;
-
-                $$('[data-support-ticket]').forEach(button => {
-                    button.classList.toggle(
-                        'active',
-                        button.dataset.supportTicket === selectedSupportTicket
-                    );
+                messages.push({
+                    id: ++messageSequence,
+                    author: getCurrentUserName(),
+                    initials: getCurrentUserInitials(),
+                    time: currentTime(),
+                    type: 'general',
+                    text,
+                    mine: true,
+                    replies: []
                 });
             }
 
-            $$('[data-support-ticket]').forEach(button => {
-                button.addEventListener('click', function () {
-                    selectedSupportTicket = this.dataset.supportTicket;
-                    renderSupportConversation();
-                });
-            });
+            input.value = '';
 
-            const supportMessageForm = $('#supportMessageForm');
+            selectedChatFilter = 'all';
 
-            supportMessageForm?.addEventListener('submit', function (event) {
-                event.preventDefault();
-
-                const input = $('#supportMessageInput');
-                const message = input?.value.trim();
-
-                if (!message) return;
-
-                const ticket = supportTickets[selectedSupportTicket];
-
-                if (!ticket) return;
-
-                ticket.messages.push({
-                    author: 'Vous',
-                    text: message,
-                    mine: true
-                });
-
-                input.value = '';
-
-                renderSupportConversation();
-
-                // FUTUR LARAVEL : ajouter une réponse au ticket sélectionné.
-            });
-
-            const newSupportTicket = $('#newSupportTicket');
-
-            newSupportTicket?.addEventListener('click', function () {
-                const title = window.prompt(
-                    'Quel est le sujet de votre demande ?'
-                );
-
-                if (!title || !title.trim()) return;
-
-                const id = String(supportSequence++);
-
-                supportTickets[id] = {
-                    title: title.trim(),
-                    status: 'Nouveau',
-                    reference: '#DEMO-' + String(id).padStart(3, '0'),
-                    messages: [
-                        {
-                            author: 'Vous',
-                            text: 'Nouvelle demande créée. Vous pouvez préciser votre besoin ici.',
-                            mine: true
-                        }
-                    ]
-                };
-
-                const button = element('button', 'p-support-ticket');
-
-                button.type = 'button';
-                button.dataset.supportTicket = id;
-
-                appendText(button, 'strong', '', title.trim());
-
-                appendText(
-                    button,
-                    'small',
-                    '',
-                    'Nouvelle demande · ' + supportTickets[id].reference
-                );
-
-                const list = $('.p-support-list', $('#profile-support'));
-                const createButton = $('#newSupportTicket');
-
-                if (list && createButton) {
-                    list.insertBefore(button, createButton);
-                }
-
-                selectedSupportTicket = id;
-
-                renderSupportConversation();
-
-                showLocalNotice(
-                    'Demande créée dans la démonstration.'
-                );
-
-                // FUTUR LARAVEL : créer un ticket d'assistance.
-            });
-
-            /* ==========================================================
-            20. NOTIFICATIONS
-            ========================================================== */
-
-            function updateUnreadMetric() {
-                const notificationList = $('#notificationList');
-
-                if (!notificationList) return;
-
-                const unread = $$('.p-badge-cyan', notificationList)
-                    .filter(badge =>
-                        badge.textContent.trim() === 'Nouveau'
-                    ).length;
-
-                const metrics = $('.profile-metrics');
-
-                const unreadMetric =
-                    metrics?.children[3]?.querySelector('strong');
-
-                if (unreadMetric) {
-                    unreadMetric.textContent = unread;
-                }
-            }
-
-            const markNotificationsRead = $('#markNotificationsRead');
-
-            markNotificationsRead?.addEventListener('click', function () {
-                const list = $('#notificationList');
-
-                if (!list) return;
-
-                $$('.p-badge', list).forEach(badge => {
-                    if (badge.textContent.trim() === 'Nouveau') {
-                        badge.remove();
-                    }
-                });
-
-                updateUnreadMetric();
-
-                showLocalNotice(
-                    'Toutes les notifications sont marquées comme lues dans la démonstration.'
-                );
-
-                // FUTUR LARAVEL :
-                // Mettre à jour le statut de lecture des notifications.
-            });
-
-            /* ==========================================================
-            21. INITIALISATION GÉNÉRALE
-            ========================================================== */
-
-            /*
-             * GROUPES
-             *
-             * L'initialisation est maintenant centralisée dans
-             * script-groupe.blade.php.
-             *
-             * Cette fonction initialise :
-             * - l'annuaire ;
-             * - les sélecteurs ;
-             * - le groupe sélectionné ;
-             * - les informations du groupe ;
-             * - les vues opérationnelles si le groupe est actif.
-             */
-
-            initialiserModuleGroupes();
-
-            /* ==========================================================
-            INITIALISATION DES AUTRES MODULES
-            ========================================================== */
-
-            // MESSAGERIE PRIVÉE
-            renderPrivateConversation();
-
-            // ASSISTANCE
-            renderSupportConversation();
-
-            // NOTIFICATIONS
-            updateUnreadMetric();
-
-            // FILTRES DE DISCUSSION
             $$('.p-chat-filter').forEach(button => {
                 button.classList.toggle(
                     'active',
@@ -4878,77 +4768,1233 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
                 );
             });
 
-            /* ==========================================================
-            DÉTECTION DE LA VUE INITIALEMENT ACTIVE
-            ========================================================== */
+            renderMessages();
 
-            const initiallyActiveView = $('.profile-view.active');
-
-            if (initiallyActiveView) {
-                currentViewId = initiallyActiveView.id;
-
-            } else {
-                const defaultView = $('#profile-overview');
-
-                if (defaultView) {
-                    openView('profile-overview');
-                }
-            }
-
-            /* ==========================================================
-            FIN DU MOTEUR STATIQUE
-
-            FUTURE CONNEXION LARAVEL :
-
-            1. GROUPES
-                - Charger uniquement les groupes accessibles.
-                - Vérifier l'adhésion effective.
-                - Exclure les invitations en attente de l'espace groupe.
-                - Charger les statuts et les droits de consultation.
-
-            2. DISCUSSIONS
-                - Associer chaque message à un groupe.
-                - Associer les réponses à leur message parent.
-                - Vérifier l'adhésion avant toute lecture ou écriture.
-
-            3. MEMBRES
-                - Charger les membres du groupe sélectionné.
-                - Contrôler les autorisations d'accès aux profils.
-
-            4. PROPOSITIONS
-                - Contrôler les droits de création.
-                - Enregistrer les votes côté serveur.
-                - Empêcher les votes multiples.
-
-            5. FINANCES
-                - Contrôler les droits de consultation.
-                - Charger les cotisations et leurs statuts réels.
-
-            6. INVITATIONS
-                - Les invitations sont chargées par Laravel.
-                - Les réponses sont traitées par le contrôleur.
-                - L'adhésion est créée côté serveur uniquement.
-                - L'accès au groupe dépend de la validation effective.
-
-            7. MESSAGERIE PRIVÉE
-                - Contrôler les autorisations entre utilisateurs.
-                - Charger les conversations depuis le serveur.
-
-            8. ASSISTANCE
-                - Enregistrer les tickets et leurs réponses.
-
-            9. NOTIFICATIONS
-                - Charger les notifications de l'utilisateur.
-                - Synchroniser leur statut de lecture.
-
-            10. DOCUMENTS
-                - Charger les documents autorisés.
-                - Vérifier les droits de téléchargement.
-            ========================================================== */
-
+            /*
+             * FUTURE CONNEXION LARAVEL :
+             * Envoyer le message avec :
+             * - groupe_id ;
+             * - contenu ;
+             * - message_parent_id éventuel.
+             *
+             * Le serveur doit vérifier l'adhésion et les autorisations.
+             */
         });
 
-    })();
+
+        /* ==========================================================
+           14. MEMBRES : ANNUAIRE ET FICHES
+        ========================================================== */
+
+        function createMemberCard(member) {
+
+            const card = element('div', 'p-member-card');
+            const top = element('div', 'p-member-card-top');
+
+            const avatar = element(
+                'div',
+                'p-mini-avatar',
+                initials(member.name)
+            );
+
+            const identity = element('div');
+
+            appendText(identity, 'h4', '', member.name);
+            appendText(identity, 'small', '', member.role);
+
+            top.append(avatar, identity);
+
+            const status = element(
+                'span',
+                'p-badge ' +
+                (member.status === 'Actif'
+                    ? 'p-badge-green'
+                    : 'p-badge-orange'),
+                member.status
+            );
+
+            const description = element(
+                'p',
+                '',
+                'Membre depuis : ' + member.since
+            );
+
+            const button = element(
+                'button',
+                'p-btn p-btn-sm',
+                'Consulter le profil'
+            );
+
+            button.type = 'button';
+            button.dataset.memberId = member.id;
+
+            card.append(top, status, description, button);
+
+            return card;
+        }
+
+
+        function renderGroupMembers() {
+
+            const container = $('#groupMemberGrid');
+
+            if (!container) return;
+
+            container.replaceChildren();
+
+            if (!obtenirGroupeOperationnel()) {
+                emptyState(
+                    container,
+                    'fa-users',
+                    'Aucun groupe sélectionné',
+                    'Ouvrez un groupe actif pour consulter ses membres.'
+                );
+
+                return;
+            }
+
+            const search = ($('#memberSearch')?.value || '')
+                .trim()
+                .toLowerCase();
+
+            const members = (membersByGroup[selectedGroupId] || [])
+                .filter(member =>
+                    member.name.toLowerCase().includes(search)
+                );
+
+            if (!members.length) {
+                emptyState(
+                    container,
+                    'fa-user-times',
+                    'Aucun membre trouvé',
+                    'Essayez avec un autre nom ou prénom.'
+                );
+
+                return;
+            }
+
+            members.forEach(member => {
+                container.appendChild(createMemberCard(member));
+            });
+        }
+
+
+        function renderAllMembers() {
+
+            const container = $('#allMembersGrid');
+
+            if (!container) return;
+
+            container.replaceChildren();
+
+            if (!obtenirGroupeOperationnel()) {
+                emptyState(
+                    container,
+                    'fa-users',
+                    'Aucun groupe sélectionné',
+                    'Choisissez un groupe actif pour consulter ses membres.'
+                );
+
+                return;
+            }
+
+            const members = membersByGroup[selectedGroupId] || [];
+
+            if (!members.length) {
+                emptyState(
+                    container,
+                    'fa-users',
+                    'Aucun membre disponible',
+                    'Aucune donnée de membre de démonstration n’est associée à ce groupe.'
+                );
+
+                return;
+            }
+
+            members.forEach(member => {
+                container.appendChild(createMemberCard(member));
+            });
+        }
+
+
+        $('#memberSearch')?.addEventListener(
+            'input',
+            renderGroupMembers
+        );
+
+
+        function openMemberProfile(memberId) {
+
+            if (!exigerGroupeOperationnel()) return;
+
+            const member = (membersByGroup[selectedGroupId] || [])
+                .find(item =>
+                    String(item.id) === String(memberId)
+                );
+
+            if (!member) return;
+
+            const group = groups[selectedGroupId];
+
+            if (!group) return;
+
+            selectedMember = member;
+
+            const values = {
+                '#modalMemberInitials': initials(member.name),
+                '#modalMemberName': member.name,
+                '#modalMemberRole': member.role,
+                '#modalMemberGroup': group.name,
+                '#modalMemberSince': member.since,
+                '#modalMemberStatus': member.status,
+                '#modalMemberContribution': member.contribution
+            };
+
+            Object.entries(values).forEach(([selector, value]) => {
+
+                const node = $(selector);
+
+                if (node) {
+                    node.textContent = value ?? '';
+                }
+            });
+
+            const modal = $('#pMemberModal');
+
+            if (!modal) return;
+
+            if (
+                window.jQuery &&
+                typeof window.jQuery.fn.modal === 'function'
+            ) {
+                window.jQuery(modal).modal({
+                    backdrop: true,
+                    keyboard: true,
+                    show: true
+                });
+
+            } else {
+
+                console.error(
+                    'Bootstrap Modal est indisponible. Vérifiez le chargement de jQuery et Bootstrap 4.'
+                );
+
+                showLocalNotice(
+                    'Impossible d’ouvrir le profil : Bootstrap Modal est indisponible.'
+                );
+            }
+        }
+
+
+        [$('#groupMemberGrid'), $('#allMembersGrid')].forEach(container => {
+
+            if (!container) return;
+
+            container.addEventListener('click', function (event) {
+
+                const target = event.target;
+
+                if (!(target instanceof Element)) return;
+
+                const button = target.closest('[data-member-id]');
+
+                if (button) {
+                    openMemberProfile(button.dataset.memberId);
+                }
+            });
+        });
+
+
+        $('#modalPrivateMessage')?.addEventListener('click', function () {
+
+            if (!selectedMember) return;
+
+            if (
+                window.jQuery &&
+                $('#pMemberModal') &&
+                typeof window.jQuery.fn.modal === 'function'
+            ) {
+                window.jQuery('#pMemberModal').modal('hide');
+            }
+
+            const contactName = $('#privateContactName');
+
+            if (contactName) {
+                contactName.textContent =
+                    'Conversation avec ' + selectedMember.name;
+            }
+
+            openView('profile-private-chat');
+
+            showLocalNotice(
+                'Conversation de démonstration ouverte.'
+            );
+
+            /*
+             * FUTURE CONNEXION LARAVEL :
+             * Ouvrir ou créer une conversation privée avec l'utilisateur.
+             */
+        });
+
+
+        /* ==========================================================
+           15. PROPOSITIONS ET VOTES
+        ========================================================== */
+
+        function createProposalCard(proposal) {
+
+            const card = element('div', 'p-group-card mb-3');
+            const head = element('div', 'p-group-head');
+
+            const title = element('h4', '', proposal.title);
+
+            const status = element(
+                'span',
+                'p-badge p-badge-orange',
+                proposal.status
+            );
+
+            head.append(title, status);
+
+            const description = element(
+                'p',
+                '',
+                proposal.description
+            );
+
+            const author = element(
+                'small',
+                'p-muted',
+                'Proposée par ' + proposal.author
+            );
+
+            const divider = element('div', 'p-divider');
+            const voteInfo = element('div', 'p-group-meta');
+
+            voteInfo.append(
+                element('span', '', 'Pour : ' + proposal.votesYes),
+                element('span', '', 'Contre : ' + proposal.votesNo)
+            );
+
+            const actions = element('div', 'p-group-footer');
+
+            const yes = element(
+                'button',
+                'p-btn p-btn-sm p-btn-primary',
+                proposal.voted === 'yes'
+                    ? 'Vous avez voté pour'
+                    : 'Voter pour'
+            );
+
+            yes.type = 'button';
+            yes.dataset.voteProposal = proposal.id;
+            yes.dataset.vote = 'yes';
+            yes.disabled = !!proposal.voted;
+
+            const no = element(
+                'button',
+                'p-btn p-btn-sm',
+                proposal.voted === 'no'
+                    ? 'Vous avez voté contre'
+                    : 'Voter contre'
+            );
+
+            no.type = 'button';
+            no.dataset.voteProposal = proposal.id;
+            no.dataset.vote = 'no';
+            no.disabled = !!proposal.voted;
+
+            actions.append(yes, no);
+
+            card.append(
+                head,
+                description,
+                author,
+                divider,
+                voteInfo,
+                actions
+            );
+
+            return card;
+        }
+
+
+        function renderGroupProposals() {
+
+            const container = $('#proposalList');
+
+            if (!container) return;
+
+            container.replaceChildren();
+
+            if (!obtenirGroupeOperationnel()) {
+                emptyState(
+                    container,
+                    'fa-lightbulb-o',
+                    'Aucun groupe sélectionné',
+                    'Ouvrez un groupe actif pour consulter ses propositions.'
+                );
+
+                return;
+            }
+
+            const proposals = proposalsByGroup[selectedGroupId] || [];
+
+            if (!proposals.length) {
+                emptyState(
+                    container,
+                    'fa-lightbulb-o',
+                    'Aucune proposition',
+                    'Les propositions créées dans ce groupe apparaîtront ici.'
+                );
+
+                return;
+            }
+
+            proposals.forEach(proposal => {
+                container.appendChild(createProposalCard(proposal));
+            });
+        }
+
+
+        function renderAllProposals() {
+
+            const container = $('#allProposalList');
+
+            if (!container) return;
+
+            container.replaceChildren();
+
+            if (!obtenirGroupeOperationnel()) {
+                emptyState(
+                    container,
+                    'fa-lightbulb-o',
+                    'Aucun groupe sélectionné',
+                    'Choisissez un groupe actif pour consulter les propositions.'
+                );
+
+                return;
+            }
+
+            const proposals = proposalsByGroup[selectedGroupId] || [];
+
+            if (!proposals.length) {
+                emptyState(
+                    container,
+                    'fa-lightbulb-o',
+                    'Aucune proposition',
+                    'Aucune proposition disponible pour ce groupe.'
+                );
+
+                return;
+            }
+
+            proposals.forEach(proposal => {
+                container.appendChild(createProposalCard(proposal));
+            });
+        }
+
+
+        [$('#proposalList'), $('#allProposalList')].forEach(container => {
+
+            if (!container) return;
+
+            container.addEventListener('click', function (event) {
+
+                const target = event.target;
+
+                if (!(target instanceof Element)) return;
+
+                const button = target.closest(
+                    '[data-vote-proposal]'
+                );
+
+                if (!button) return;
+
+                if (!exigerGroupeOperationnel()) return;
+
+                const proposal = (
+                    proposalsByGroup[selectedGroupId] || []
+                ).find(item =>
+                    String(item.id) ===
+                    String(button.dataset.voteProposal)
+                );
+
+                if (!proposal || proposal.voted) return;
+
+                proposal.voted = button.dataset.vote;
+
+                if (proposal.voted === 'yes') {
+                    proposal.votesYes++;
+                } else {
+                    proposal.votesNo++;
+                }
+
+                renderGroupProposals();
+                renderAllProposals();
+
+                /*
+                 * FUTURE CONNEXION LARAVEL :
+                 * Enregistrer le vote côté serveur.
+                 * Empêcher les votes multiples en base de données.
+                 */
+            });
+        });
+
+
+        const showProposalForm = $('#showProposalForm');
+        const proposalForm = $('#proposalForm');
+        const cancelProposal = $('#cancelProposal');
+
+
+        if (showProposalForm && proposalForm) {
+
+            showProposalForm.addEventListener('click', function () {
+
+                if (!exigerGroupeOperationnel()) return;
+
+                proposalForm.style.display = 'block';
+                $('#proposalTitle')?.focus();
+            });
+        }
+
+
+        if (cancelProposal && proposalForm) {
+
+            cancelProposal.addEventListener('click', function () {
+
+                proposalForm.reset();
+                proposalForm.style.display = 'none';
+            });
+        }
+
+
+        proposalForm?.addEventListener('submit', function (event) {
+
+            event.preventDefault();
+
+            if (!exigerGroupeOperationnel()) return;
+
+            const title = $('#proposalTitle')?.value.trim();
+            const description = $('#proposalDescription')?.value.trim();
+
+            if (!title || !description) return;
+
+            if (!proposalsByGroup[selectedGroupId]) {
+                proposalsByGroup[selectedGroupId] = [];
+            }
+
+            proposalsByGroup[selectedGroupId].unshift({
+                id: ++proposalSequence,
+                title,
+                description,
+                author: getCurrentUserName(),
+                votesYes: 0,
+                votesNo: 0,
+                status: 'En cours',
+                voted: null
+            });
+
+            proposalForm.reset();
+            proposalForm.style.display = 'none';
+
+            renderGroupProposals();
+            renderAllProposals();
+
+            showLocalNotice(
+                'Proposition ajoutée à la démonstration.'
+            );
+
+            /*
+             * FUTURE CONNEXION LARAVEL :
+             * Créer la proposition dans le groupe sélectionné.
+             */
+        });
+
+
+        /* ==========================================================
+           16. COTISATIONS ET SUIVI FINANCIER
+        ========================================================== */
+
+        function statusBadge(status) {
+
+            return element(
+                'span',
+                'p-badge ' +
+                (status === 'Validée'
+                    ? 'p-badge-green'
+                    : status === 'En attente'
+                        ? 'p-badge-orange'
+                        : 'p-badge-cyan'),
+                status
+            );
+        }
+
+
+        function renderGroupFinance() {
+
+            const container = $('#financeTable');
+
+            if (!container) return;
+
+            container.replaceChildren();
+
+            if (!obtenirGroupeOperationnel()) {
+
+                const row = document.createElement('tr');
+                const cell = appendText(
+                    row,
+                    'td',
+                    '',
+                    'Aucun groupe actif sélectionné.'
+                );
+
+                cell.colSpan = 4;
+                container.appendChild(row);
+
+                return;
+            }
+
+            const rows = financeByGroup[selectedGroupId] || [];
+
+            if (!rows.length) {
+
+                const row = document.createElement('tr');
+
+                const cell = appendText(
+                    row,
+                    'td',
+                    '',
+                    'Aucune donnée financière disponible.'
+                );
+
+                cell.colSpan = 4;
+                container.appendChild(row);
+
+                return;
+            }
+
+            rows.forEach(item => {
+
+                const row = document.createElement('tr');
+
+                appendText(row, 'td', '', item.member);
+                appendText(row, 'td', '', item.period);
+                appendText(row, 'td', '', item.amount);
+
+                const statusCell = document.createElement('td');
+
+                statusCell.appendChild(statusBadge(item.status));
+
+                row.appendChild(statusCell);
+                container.appendChild(row);
+            });
+        }
+
+
+        function renderPersonalFinance() {
+
+            const container = $('#personalFinanceTable');
+
+            if (!container) return;
+
+            container.replaceChildren();
+
+            if (!obtenirGroupeOperationnel()) {
+
+                const row = document.createElement('tr');
+
+                const cell = appendText(
+                    row,
+                    'td',
+                    '',
+                    'Aucun groupe actif sélectionné.'
+                );
+
+                cell.colSpan = 5;
+                container.appendChild(row);
+
+                return;
+            }
+
+            const rows = financeByGroup[selectedGroupId] || [];
+
+            if (!rows.length) {
+
+                const row = document.createElement('tr');
+
+                const cell = appendText(
+                    row,
+                    'td',
+                    '',
+                    'Aucune donnée financière disponible.'
+                );
+
+                cell.colSpan = 5;
+                container.appendChild(row);
+
+                return;
+            }
+
+            rows.forEach(item => {
+
+                const row = document.createElement('tr');
+
+                appendText(
+                    row,
+                    'td',
+                    '',
+                    groups[selectedGroupId].name
+                );
+
+                appendText(row, 'td', '', item.period);
+                appendText(row, 'td', '', item.amount);
+                appendText(row, 'td', '', item.date);
+
+                const statusCell = document.createElement('td');
+
+                statusCell.appendChild(statusBadge(item.status));
+
+                row.appendChild(statusCell);
+                container.appendChild(row);
+            });
+        }
+
+
+        /* ==========================================================
+           17. MESSAGERIE PRIVÉE
+        ========================================================== */
+
+        let selectedPrivateContact = '1';
+
+        const privateConversations = {
+
+            1: {
+                name: 'Anne-Marie',
+                messages: [
+                    {
+                        text: 'Bonjour, as-tu vu la proposition concernant la réunion ?',
+                        mine: false,
+                        time: '09:10'
+                    },
+                    {
+                        text: 'Oui, je vais la consulter.',
+                        mine: true,
+                        time: '09:15'
+                    }
+                ]
+            },
+
+            2: {
+                name: 'Patrick',
+                messages: [
+                    {
+                        text: 'Bonjour, j’ai une question sur le fonctionnement du groupe.',
+                        mine: false,
+                        time: 'Hier'
+                    },
+                    {
+                        text: 'Bonjour Patrick, je t’écoute.',
+                        mine: true,
+                        time: 'Hier'
+                    }
+                ]
+            }
+        };
+
+
+        function renderPrivateConversation() {
+
+            const contact =
+                privateConversations[selectedPrivateContact];
+
+            const container = $('#privateChatBody');
+            const title = $('#privateContactName');
+
+            if (!container) return;
+
+            if (!contact) {
+
+                container.replaceChildren();
+
+                emptyState(
+                    container,
+                    'fa-comments-o',
+                    'Aucune conversation',
+                    'Sélectionnez un contact pour consulter vos échanges.'
+                );
+
+                return;
+            }
+
+            if (title) {
+                title.textContent =
+                    'Conversation avec ' + contact.name;
+            }
+
+            container.replaceChildren();
+
+            contact.messages.forEach(message => {
+
+                const line = element(
+                    'div',
+                    'p-support-line' + (
+                        message.mine ? ' mine' : ''
+                    ),
+                    message.text
+                );
+
+                line.appendChild(
+                    element(
+                        'small',
+                        'p-message-time',
+                        message.time || ''
+                    )
+                );
+
+                container.appendChild(line);
+            });
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+
+        $$('[data-private-contact]').forEach(button => {
+
+            button.addEventListener('click', function () {
+
+                selectedPrivateContact = this.dataset.privateContact;
+
+                $$('[data-private-contact]').forEach(item => {
+                    item.classList.toggle('active', item === this);
+                });
+
+                renderPrivateConversation();
+            });
+        });
+
+
+        const privateMessageForm = $('#privateMessageForm');
+
+        privateMessageForm?.addEventListener('submit', function (event) {
+
+            event.preventDefault();
+
+            const input = $('#privateMessageInput');
+            const message = input?.value.trim();
+
+            if (!message) return;
+
+            if (!privateConversations[selectedPrivateContact]) return;
+
+            privateConversations[selectedPrivateContact].messages.push({
+                text: message,
+                mine: true,
+                time: currentTime()
+            });
+
+            input.value = '';
+
+            renderPrivateConversation();
+
+            /*
+             * FUTURE CONNEXION LARAVEL :
+             * Envoyer le message privé au destinataire.
+             */
+        });
+
+
+        /* ==========================================================
+           18. ASSISTANCE ADMINISTRATIVE
+        ========================================================== */
+
+        let selectedSupportTicket = '1';
+        let supportSequence = 3;
+
+        const supportTickets = {
+
+            1: {
+                title: 'Problème de compte',
+                status: 'En cours',
+                reference: '#DEMO-001',
+                messages: [
+                    {
+                        author: 'Administration',
+                        text: 'Bonjour, nous avons bien reçu votre demande. Pouvez-vous préciser le problème rencontré ?',
+                        mine: false
+                    },
+                    {
+                        author: 'Vous',
+                        text: 'Bonjour, j’aimerais obtenir des informations sur la mise à jour de mon compte.',
+                        mine: true
+                    }
+                ]
+            },
+
+            2: {
+                title: 'Question sur une tontine',
+                status: 'Réponse disponible',
+                reference: '#DEMO-002',
+                messages: [
+                    {
+                        author: 'Administration',
+                        text: 'Bonjour, nous sommes disponibles pour répondre à votre question sur les tontines.',
+                        mine: false
+                    }
+                ]
+            }
+        };
+
+
+        function renderSupportConversation() {
+
+            const ticket = supportTickets[selectedSupportTicket];
+            const container = $('#supportChatBody');
+
+            if (!container) return;
+
+            if (!ticket) {
+
+                container.replaceChildren();
+
+                emptyState(
+                    container,
+                    'fa-life-ring',
+                    'Aucune demande sélectionnée',
+                    'Sélectionnez une demande pour consulter son historique.'
+                );
+
+                return;
+            }
+
+            const title = $('#supportTicketTitle');
+            const status = $('#supportTicketStatus');
+
+            if (title) title.textContent = ticket.title;
+            if (status) status.textContent = ticket.status;
+
+            container.replaceChildren();
+
+            ticket.messages.forEach(message => {
+
+                const line = element(
+                    'div',
+                    'p-support-line' + (
+                        message.mine ? ' mine' : ''
+                    )
+                );
+
+                if (!message.mine) {
+
+                    appendText(line, 'strong', '', message.author);
+
+                    line.appendChild(document.createElement('br'));
+                }
+
+                line.appendChild(
+                    document.createTextNode(message.text)
+                );
+
+                container.appendChild(line);
+            });
+
+            container.scrollTop = container.scrollHeight;
+
+            $$('[data-support-ticket]').forEach(button => {
+
+                button.classList.toggle(
+                    'active',
+                    button.dataset.supportTicket === selectedSupportTicket
+                );
+            });
+        }
+
+
+        $$('[data-support-ticket]').forEach(button => {
+
+            button.addEventListener('click', function () {
+
+                selectedSupportTicket = this.dataset.supportTicket;
+
+                renderSupportConversation();
+            });
+        });
+
+
+        const supportMessageForm = $('#supportMessageForm');
+
+        supportMessageForm?.addEventListener('submit', function (event) {
+
+            event.preventDefault();
+
+            const input = $('#supportMessageInput');
+            const message = input?.value.trim();
+
+            if (!message) return;
+
+            const ticket = supportTickets[selectedSupportTicket];
+
+            if (!ticket) return;
+
+            ticket.messages.push({
+                author: 'Vous',
+                text: message,
+                mine: true
+            });
+
+            input.value = '';
+
+            renderSupportConversation();
+
+            /*
+             * FUTURE CONNEXION LARAVEL :
+             * Ajouter une réponse au ticket sélectionné.
+             */
+        });
+
+
+        const newSupportTicket = $('#newSupportTicket');
+
+        newSupportTicket?.addEventListener('click', function () {
+
+            const title = window.prompt(
+                'Quel est le sujet de votre demande ?'
+            );
+
+            if (!title || !title.trim()) return;
+
+            const id = String(supportSequence++);
+
+            supportTickets[id] = {
+                title: title.trim(),
+                status: 'Nouveau',
+                reference: '#DEMO-' + String(id).padStart(3, '0'),
+                messages: [
+                    {
+                        author: 'Vous',
+                        text: 'Nouvelle demande créée. Vous pouvez préciser votre besoin ici.',
+                        mine: true
+                    }
+                ]
+            };
+
+            const button = element('button', 'p-support-ticket');
+
+            button.type = 'button';
+            button.dataset.supportTicket = id;
+
+            appendText(button, 'strong', '', title.trim());
+
+            appendText(
+                button,
+                'small',
+                '',
+                'Nouvelle demande · ' + supportTickets[id].reference
+            );
+
+            const list = $('.p-support-list', $('#profile-support'));
+            const createButton = $('#newSupportTicket');
+
+            if (list && createButton) {
+                list.insertBefore(button, createButton);
+            }
+
+            selectedSupportTicket = id;
+
+            renderSupportConversation();
+
+            showLocalNotice(
+                'Demande créée dans la démonstration.'
+            );
+
+            /*
+             * FUTURE CONNEXION LARAVEL :
+             * Créer un ticket d'assistance.
+             */
+        });
+
+
+        /* ==========================================================
+           19. NOTIFICATIONS
+        ========================================================== */
+
+        function updateUnreadMetric() {
+
+            const notificationList = $('#notificationList');
+
+            if (!notificationList) return;
+
+            const unread = $$('.p-badge-cyan', notificationList)
+                .filter(badge =>
+                    badge.textContent.trim() === 'Nouveau'
+                ).length;
+
+            const metrics = $('.profile-metrics');
+
+            const unreadMetric =
+                metrics?.children[3]?.querySelector('strong');
+
+            if (unreadMetric) {
+                unreadMetric.textContent = unread;
+            }
+        }
+
+
+        const markNotificationsRead = $('#markNotificationsRead');
+
+        markNotificationsRead?.addEventListener('click', function () {
+
+            const list = $('#notificationList');
+
+            if (!list) return;
+
+            $$('.p-badge', list).forEach(badge => {
+
+                if (badge.textContent.trim() === 'Nouveau') {
+                    badge.remove();
+                }
+            });
+
+            updateUnreadMetric();
+
+            showLocalNotice(
+                'Toutes les notifications sont marquées comme lues dans la démonstration.'
+            );
+
+            /*
+             * FUTURE CONNEXION LARAVEL :
+             * Mettre à jour le statut de lecture des notifications.
+             */
+        });
+
+
+        /* ==========================================================
+           20. INITIALISATION GÉNÉRALE
+        ========================================================== */
+
+        /*
+         * IMPORTANT :
+         * Les tableaux de démonstration ont été déclarés.
+         * Les fonctions de chaque module sont disponibles.
+         * On peut maintenant initialiser le module des groupes.
+         */
+
+        initialiserModuleGroupes();
+
+
+        /* ==========================================================
+           21. INITIALISATION DES AUTRES MODULES
+        ========================================================== */
+
+        renderPrivateConversation();
+
+        renderSupportConversation();
+
+        updateUnreadMetric();
+
+
+        /* ==========================================================
+           22. INITIALISATION DES FILTRES DE DISCUSSION
+        ========================================================== */
+
+        $$('.p-chat-filter').forEach(button => {
+
+            button.classList.toggle(
+                'active',
+                button.dataset.chatFilter === 'all'
+            );
+        });
+
+
+        /* ==========================================================
+           23. DÉTECTION DE LA VUE INITIALEMENT ACTIVE
+        ========================================================== */
+
+        const initiallyActiveView = $('.profile-view.active');
+
+        if (initiallyActiveView) {
+
+            /*
+             * Si le HTML a ouvert directement Discussions alors
+             * qu'aucun groupe actif n'est disponible, on revient
+             * à l'aperçu.
+             */
+
+            if (
+                initiallyActiveView.id === 'profile-group-chat' &&
+                !obtenirGroupeOperationnel()
+            ) {
+                openView('profile-overview');
+
+            } else {
+                currentViewId = initiallyActiveView.id;
+            }
+
+        } else {
+
+            const defaultView = $('#profile-overview');
+
+            if (defaultView) {
+                openView('profile-overview');
+            }
+        }
+
+
+        /* ==========================================================
+           24. FIN DU MOTEUR STATIQUE
+
+           FUTURE CONNEXION LARAVEL :
+
+           1. GROUPES
+              - Charger les groupes accessibles.
+              - Vérifier l'adhésion effective.
+              - Exclure les invitations en attente de l'espace groupe.
+              - Charger les statuts et les droits de consultation.
+              - Charger le favori depuis users.groupe_favori_id.
+
+           2. DISCUSSIONS
+              - Associer chaque message à un groupe.
+              - Associer les réponses à leur message parent.
+              - Vérifier l'adhésion avant toute lecture ou écriture.
+              - Charger les messages du groupe sélectionné.
+
+           3. MEMBRES
+              - Charger les membres du groupe sélectionné.
+              - Contrôler les autorisations d'accès aux profils.
+
+           4. PROPOSITIONS
+              - Contrôler les droits de création.
+              - Enregistrer les votes côté serveur.
+              - Empêcher les votes multiples.
+
+           5. FINANCES
+              - Contrôler les droits de consultation.
+              - Charger les cotisations et leurs statuts réels.
+
+           6. INVITATIONS
+              - Charger les invitations depuis Laravel.
+              - Traiter les réponses côté serveur.
+              - Créer l'adhésion après validation effective.
+
+           7. MESSAGERIE PRIVÉE
+              - Contrôler les autorisations entre utilisateurs.
+              - Charger les conversations depuis le serveur.
+
+           8. ASSISTANCE
+              - Enregistrer les tickets et leurs réponses.
+
+           9. NOTIFICATIONS
+              - Charger les notifications de l'utilisateur.
+              - Synchroniser leur statut de lecture.
+
+           10. DOCUMENTS
+               - Charger les documents autorisés.
+               - Vérifier les droits de téléchargement.
+        ========================================================== */
+
+    });
+
+})();
 </script>
 
 {{-- ==========================================================
@@ -4958,3 +6004,4 @@ $obtenirParticipation = function ($groupe) use ($profileUser) {
 @include('dependances.templates.admins.gestions.communautes.profils._includes.script-invitation')
 
 @endsection
+

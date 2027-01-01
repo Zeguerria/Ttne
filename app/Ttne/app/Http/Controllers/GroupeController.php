@@ -680,113 +680,201 @@ class GroupeController extends Controller
 
 
 
-public function indexProfilUtilisateur()
-{
-    $user = Auth::user();
 
-    if (!$user || $user->supprimer) {
-        abort(403, 'Accès non autorisé.');
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | PROFIL CONNECTÉ
-    |--------------------------------------------------------------------------
-    */
-
-    $profilConnecte = $user->profil;
-
-    if (!$profilConnecte) {
-        abort(403, 'Aucun profil associé à cet utilisateur.');
-    }
-
-    if (!$profilConnecte->is_active || $profilConnecte->supprimer) {
-        abort(403, 'Votre profil est désactivé.');
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | INITIALISATION DES DONNÉES
-    |--------------------------------------------------------------------------
-    */
-
-    $data = [];
-
-    $data['user'] = $user;
-    $data['profileUser'] = $user;
-    $data['profilConnecte'] = $profilConnecte;
-
-    $data['profileFullName'] = trim(
-        ($user->prenom ?? '') . ' ' . ($user->name ?? '')
-    );
-
-    $data['profileInitials'] = mb_strtoupper(
-        mb_substr($user->prenom ?? '', 0, 1) .
-        mb_substr($user->name ?? '', 0, 1)
-    );
-
-    /*
-    |--------------------------------------------------------------------------
-    | INVITATIONS DE GROUPE REÇUES
-    |--------------------------------------------------------------------------
-    */
-
-    $invitationsQuery = GroupeInvitation::where('utilisateur_id', $user->id)
-        ->where('supprimer', 0)
-        ->whereHas('statut', function ($query) {
-            $query->where('code', 'S-GI-ATTENTE')
-                ->where('supprimer', 0)
-                ->where('is_active', 1);
-        })
-        ->where(function ($query) {
-            $query->whereNull('date_expiration')
-                ->orWhere('date_expiration', '>=', now());
-        });
-
-    $data['nombreInvitations'] = (clone $invitationsQuery)->count();
-
-    $data['invitationsRecues'] = $invitationsQuery
-        ->with([
-            'groupe',
-            'invitant',
-            'statut',
-        ])
-        ->orderByDesc('date_envoi')
-        ->get();
-
-    /*
-    |--------------------------------------------------------------------------
-    | GROUPES DE L'UTILISATEUR CONNECTÉ
-    |--------------------------------------------------------------------------
-    |
-    | 1. Groupes actifs, suspendus et terminés :
-    |    participation active obligatoire.
-    |
-    | 2. Groupes brouillons :
-    |    visibles uniquement par leur créateur.
-    |
-    */
-
-    $data['groupesUtilisateur'] = Groupe::query()
-
-        ->where('supprimer', 0)
-
-        ->where(function ($query) use ($user) {
-
+        public function indexProfilUtilisateur()
+        {
             /*
             |--------------------------------------------------------------------------
-            | GROUPES AUXQUELS L'UTILISATEUR PARTICIPE
+            | 1. UTILISATEUR CONNECTÉ
             |--------------------------------------------------------------------------
             */
 
-            $query->where(function ($membreQuery) use ($user) {
+            $user = Auth::user();
 
-                $membreQuery
+            if (!$user || $user->supprimer) {
+                abort(403, 'Accès non autorisé.');
+            }
 
-                    ->whereHas('membres', function ($participationQuery) use ($user) {
+            /*
+            |--------------------------------------------------------------------------
+            | 2. PROFIL CONNECTÉ
+            |--------------------------------------------------------------------------
+            */
 
-                        $participationQuery
+            $profilConnecte = $user->profil;
+
+            if (!$profilConnecte) {
+                abort(403, 'Aucun profil associé à cet utilisateur.');
+            }
+
+            if (!$profilConnecte->is_active || $profilConnecte->supprimer) {
+                abort(403, 'Votre profil est désactivé.');
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | 3. INITIALISATION DES DONNÉES
+            |--------------------------------------------------------------------------
+            */
+
+            $data = [];
+
+            $data['user'] = $user;
+            $data['profileUser'] = $user;
+            $data['profilConnecte'] = $profilConnecte;
+
+            $data['profileFullName'] = trim(
+                ($user->prenom ?? '') . ' ' . ($user->name ?? '')
+            );
+
+            $data['profileInitials'] = mb_strtoupper(
+                mb_substr($user->prenom ?? '', 0, 1) .
+                mb_substr($user->name ?? '', 0, 1)
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | 4. INVITATIONS DE GROUPE REÇUES
+            |--------------------------------------------------------------------------
+            */
+
+            $invitationsQuery = GroupeInvitation::where('utilisateur_id', $user->id)
+                ->where('supprimer', 0)
+                ->whereHas('statut', function ($query) {
+                    $query->where('code', 'S-GI-ATTENTE')
+                        ->where('supprimer', 0)
+                        ->where('is_active', 1);
+                })
+                ->where(function ($query) {
+                    $query->whereNull('date_expiration')
+                        ->orWhere('date_expiration', '>=', now());
+                });
+
+            $data['nombreInvitations'] = (clone $invitationsQuery)->count();
+
+            $data['invitationsRecues'] = $invitationsQuery
+                ->with([
+                    'groupe',
+                    'invitant',
+                    'statut',
+                ])
+                ->orderByDesc('date_envoi')
+                ->get();
+
+            /*
+            |--------------------------------------------------------------------------
+            | 5. GROUPES DE L'UTILISATEUR CONNECTÉ
+            |--------------------------------------------------------------------------
+            |
+            | - Groupes actifs, suspendus et terminés :
+            |   participation active obligatoire.
+            |
+            | - Groupes brouillons :
+            |   visibles uniquement par leur créateur.
+            |
+            */
+
+            $data['groupesUtilisateur'] = Groupe::query()
+
+                ->where('supprimer', 0)
+
+                ->where(function ($query) use ($user) {
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | GROUPES AUXQUELS L'UTILISATEUR PARTICIPE
+                    |--------------------------------------------------------------------------
+                    */
+
+                    $query->where(function ($membreQuery) use ($user) {
+
+                        $membreQuery
+
+                            ->whereHas('membres', function ($participationQuery) use ($user) {
+
+                                $participationQuery
+                                    ->where('utilisateur_id', $user->id)
+                                    ->where('supprimer', 0)
+
+                                    ->whereHas('statut', function ($statutQuery) {
+                                        $statutQuery
+                                            ->where('code', 'S-GM-ACTIF')
+                                            ->where('supprimer', 0)
+                                            ->where('is_active', 1);
+                                    });
+
+                            })
+
+                            ->whereHas('statut', function ($statutQuery) {
+                                $statutQuery
+                                    ->whereIn('code', [
+                                        'S-G-ACTIF',
+                                        'S-G-SUSPENDU',
+                                        'S-G-TERMINE',
+                                    ])
+                                    ->where('supprimer', 0)
+                                    ->where('is_active', 1);
+                            });
+
+                    })
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | BROUILLONS DU CRÉATEUR
+                    |--------------------------------------------------------------------------
+                    */
+
+                    ->orWhere(function ($brouillonQuery) use ($user) {
+
+                        $brouillonQuery
+                            ->where('createur_id', $user->id)
+
+                            ->whereHas('statut', function ($statutQuery) {
+                                $statutQuery
+                                    ->where('code', 'S-G-BROUILLON')
+                                    ->where('supprimer', 0)
+                                    ->where('is_active', 1);
+                            });
+
+                    });
+
+                })
+
+                /*
+                |--------------------------------------------------------------------------
+                | 6. CHARGEMENT DES RELATIONS
+                |--------------------------------------------------------------------------
+                */
+
+                ->with([
+                    'createur',
+                    'periodicite',
+                    'modeDistribution',
+                    'validationMembre',
+                    'visibilite',
+                    'statut',
+
+                    'membres' => function ($query) use ($user) {
+                        $query
                             ->where('utilisateur_id', $user->id)
+                            ->where('supprimer', 0)
+                            ->with([
+                                'roleGroupe',
+                                'statut',
+                            ]);
+                    },
+                ])
+
+                /*
+                |--------------------------------------------------------------------------
+                | 7. NOMBRE DE MEMBRES ACTIFS
+                |--------------------------------------------------------------------------
+                */
+
+                ->withCount([
+                    'membres as nombre_membres' => function ($query) {
+
+                        $query
                             ->where('supprimer', 0)
 
                             ->whereHas('statut', function ($statutQuery) {
@@ -796,332 +884,334 @@ public function indexProfilUtilisateur()
                                     ->where('is_active', 1);
                             });
 
-                    })
+                    },
+                ])
 
-                    ->whereHas('statut', function ($statutQuery) {
-                        $statutQuery
-                            ->whereIn('code', [
-                                'S-G-ACTIF',
-                                'S-G-SUSPENDU',
-                                'S-G-TERMINE',
-                            ])
-                            ->where('supprimer', 0)
-                            ->where('is_active', 1);
-                    });
+                ->orderByDesc('created_at')
+                ->get();
 
-            })
 
             /*
             |--------------------------------------------------------------------------
-            | BROUILLONS DU CRÉATEUR
+            | 8. GROUPES ACCESSIBLES
+            |--------------------------------------------------------------------------
+            |
+            | Un groupe est accessible uniquement si :
+            | - son statut est ACTIF ;
+            | - l'utilisateur possède une participation ACTIVE.
+            |
+            | Les brouillons, groupes suspendus et terminés restent
+            | dans groupesUtilisateur, mais ne sont pas accessibles.
+            |
+            */
+
+            $data['groupesAccessibles'] = $data['groupesUtilisateur']
+                ->filter(function ($groupe) {
+
+                    if (($groupe->statut->code ?? null) !== 'S-G-ACTIF') {
+                        return false;
+                    }
+
+                    return $groupe->membres->contains(function ($membre) {
+
+                        return ($membre->statut->code ?? null) === 'S-GM-ACTIF';
+
+                    });
+
+                })
+                ->values();
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | 9. GROUPE FAVORI
+            |--------------------------------------------------------------------------
+            |
+            | On récupère uniquement le groupe favori réellement valide.
+            |
+            | Aucun groupe n'est sélectionné automatiquement.
+            | Si le favori est absent ou devenu inaccessible,
+            | l'utilisateur devra effectuer un nouveau choix.
+            |
+            */
+
+            $data['groupeFavori'] = GroupeFavoriService::obtenir($user);
+
+            $data['groupeFavoriId'] = $data['groupeFavori']?->id;
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | 10. ICÔNES
             |--------------------------------------------------------------------------
             */
 
-            ->orWhere(function ($brouillonQuery) use ($user) {
+            $data['groupIcons'] = $this->obtenirIconesGroupe();
 
-                $brouillonQuery
-                    ->where('createur_id', $user->id)
 
-                    ->whereHas('statut', function ($statutQuery) {
-                        $statutQuery
-                            ->where('code', 'S-G-BROUILLON')
-                            ->where('supprimer', 0)
-                            ->where('is_active', 1);
-                    });
+            /*
+            |--------------------------------------------------------------------------
+            | 11. PÉRIODICITÉS ACTIVES
+            |--------------------------------------------------------------------------
+            */
 
-            });
+            $data['periodicites'] = Periodicite::where('active', true)
+                ->where('supprimer', 0)
+                ->orderBy('nom')
+                ->get();
 
-        })
 
-        /*
-        |--------------------------------------------------------------------------
-        | CHARGEMENT DES RELATIONS
-        |--------------------------------------------------------------------------
-        */
+            /*
+            |--------------------------------------------------------------------------
+            | 12. UTILISATEURS POUVANT ÊTRE CRÉATEURS
+            |--------------------------------------------------------------------------
+            */
 
-        ->with([
-            'createur',
-            'periodicite',
-            'modeDistribution',
-            'validationMembre',
-            'visibilite',
-            'statut',
+            $data['userCreateur'] = User::where('supprimer', 0)
+                ->whereHas('profil', function ($query) {
+                    $query->where('code', '!=', 'SIMPLE-UTILISATEUR')
+                        ->where('is_active', 1)
+                        ->where('supprimer', 0);
+                })
+                ->with('profil')
+                ->orderBy('name')
+                ->get();
 
-            'membres' => function ($query) use ($user) {
-                $query
-                    ->where('utilisateur_id', $user->id)
-                    ->where('supprimer', 0)
-                    ->with([
-                        'roleGroupe',
-                        'statut',
-                    ]);
-            },
-        ])
 
-        /*
-        |--------------------------------------------------------------------------
-        | NOMBRE DE MEMBRES ACTIFS
-        |--------------------------------------------------------------------------
-        */
+            /*
+            |--------------------------------------------------------------------------
+            | 13. MODES DE DISTRIBUTION
+            |--------------------------------------------------------------------------
+            */
 
-        ->withCount([
-            'membres as nombre_membres' => function ($query) {
+            $data['modesDistribution'] = Parametre::where('type_parametre_id', 4)
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
+                ->orderBy('id')
+                ->get();
 
-                $query
-                    ->where('supprimer', 0)
 
-                    ->whereHas('statut', function ($statutQuery) {
-                        $statutQuery
-                            ->where('code', 'S-GM-ACTIF')
-                            ->where('supprimer', 0)
-                            ->where('is_active', 1);
-                    });
+            /*
+            |--------------------------------------------------------------------------
+            | 14. MODES DE VALIDATION DES MEMBRES
+            |--------------------------------------------------------------------------
+            */
 
-            },
-        ])
+            $data['validationsMembre'] = Parametre::where('type_parametre_id', 5)
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
+                ->orderBy('id')
+                ->get();
 
-        ->orderByDesc('created_at')
-        ->get();
 
-        /*
-|--------------------------------------------------------------------------
-| GROUPES ACCESSIBLES
-|--------------------------------------------------------------------------
-|
-| Un groupe est accessible uniquement si :
-| - son statut est ACTIF ;
-| - l'utilisateur possède une participation active.
-|
-| Les brouillons restent dans groupesUtilisateur, mais ne sont
-| pas proposés comme groupes accessibles.
-|
-*/
+            /*
+            |--------------------------------------------------------------------------
+            | 15. VISIBILITÉS DES GROUPES
+            |--------------------------------------------------------------------------
+            */
 
-$data['groupesAccessibles'] = $data['groupesUtilisateur']
-    ->filter(function ($groupe) {
+            $data['visibilites'] = Parametre::where('type_parametre_id', 6)
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
+                ->orderBy('id')
+                ->get();
 
-        if (($groupe->statut->code ?? null) !== 'S-G-ACTIF') {
-            return false;
+
+            /*
+            |--------------------------------------------------------------------------
+            | 16. STATUTS DES GROUPES
+            |--------------------------------------------------------------------------
+            */
+
+            $data['statutsGroupe'] = Parametre::where('type_parametre_id', 7)
+                ->where('supprimer', 0)
+                ->where('is_active', 1)
+                ->orderBy('id')
+                ->get();
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | 17. AFFICHAGE
+            |--------------------------------------------------------------------------
+            */
+
+            return view(
+                'dependances.templates.admins.gestions.communautes.profils.profil',
+                $data
+            );
         }
 
-        return $groupe->membres->contains(function ($membre) {
-            return ($membre->statut->code ?? null) === 'S-GM-ACTIF';
-        });
-    })
-    ->values();
-
-    /*
-    |--------------------------------------------------------------------------
-    | GROUPE FAVORI
-    |--------------------------------------------------------------------------
-    |
-    | On récupère uniquement le groupe favori réellement valide.
-    | Aucun groupe n'est choisi automatiquement si le favori est absent
-    | ou devenu inaccessible.
-    |
-    */
-
-    $data['groupeFavori'] = GroupeFavoriService::obtenir($user);
-
-    $data['groupeFavoriId'] = $data['groupeFavori']?->id;
-
-    /*
-    |--------------------------------------------------------------------------
-    | ICÔNES
-    |--------------------------------------------------------------------------
-    */
-
-    $data['groupIcons'] = $this->obtenirIconesGroupe();
-
-    /*
-    |--------------------------------------------------------------------------
-    | PÉRIODICITÉS ACTIVES
-    |--------------------------------------------------------------------------
-    */
-
-    $data['periodicites'] = Periodicite::where('active', true)
-        ->where('supprimer', 0)
-        ->orderBy('nom')
-        ->get();
-
-    /*
-    |--------------------------------------------------------------------------
-    | UTILISATEURS POUVANT ÊTRE CRÉATEURS
-    |--------------------------------------------------------------------------
-    */
-
-    $data['userCreateur'] = User::where('supprimer', 0)
-        ->whereHas('profil', function ($query) {
-            $query->where('code', '!=', 'SIMPLE-UTILISATEUR')
-                ->where('is_active', 1)
-                ->where('supprimer', 0);
-        })
-        ->with('profil')
-        ->orderBy('name')
-        ->get();
-
-    /*
-    |--------------------------------------------------------------------------
-    | MODES DE DISTRIBUTION
-    |--------------------------------------------------------------------------
-    */
-
-    $data['modesDistribution'] = Parametre::where('type_parametre_id', 4)
-        ->where('supprimer', 0)
-        ->where('is_active', 1)
-        ->orderBy('id')
-        ->get();
-
-    /*
-    |--------------------------------------------------------------------------
-    | MODES DE VALIDATION DES MEMBRES
-    |--------------------------------------------------------------------------
-    */
-
-    $data['validationsMembre'] = Parametre::where('type_parametre_id', 5)
-        ->where('supprimer', 0)
-        ->where('is_active', 1)
-        ->orderBy('id')
-        ->get();
-
-    /*
-    |--------------------------------------------------------------------------
-    | VISIBILITÉS DES GROUPES
-    |--------------------------------------------------------------------------
-    */
-
-    $data['visibilites'] = Parametre::where('type_parametre_id', 6)
-        ->where('supprimer', 0)
-        ->where('is_active', 1)
-        ->orderBy('id')
-        ->get();
-
-    /*
-    |--------------------------------------------------------------------------
-    | STATUTS DES GROUPES
-    |--------------------------------------------------------------------------
-    */
-
-    $data['statutsGroupe'] = Parametre::where('type_parametre_id', 7)
-        ->where('supprimer', 0)
-        ->where('is_active', 1)
-        ->orderBy('id')
-        ->get();
-
-    /*
-    |--------------------------------------------------------------------------
-    | AFFICHAGE
-    |--------------------------------------------------------------------------
-    */
-
-    return view(
-        'dependances.templates.admins.gestions.communautes.profils.profil',
-        $data
-    );
-}
-/*
-|--------------------------------------------------------------------------
-| CHOISIR LE GROUPE FAVORI
-|--------------------------------------------------------------------------
-*/
-
-public function choisirGroupeFavori(Request $request)
-{
-    /*
-    |--------------------------------------------------------------------------
-    | UTILISATEUR CONNECTÉ
-    |--------------------------------------------------------------------------
-    */
-
-    $user = Auth::user();
-
-    if (!$user || $user->supprimer) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Accès non autorisé.',
-        ], 403);
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | VALIDATION
-    |--------------------------------------------------------------------------
-    */
-
-    $data = $request->validate([
-        'groupe_id' => [
-            'required',
-            'integer',
-            'exists:groupes,id',
-        ],
-    ]);
-
-    try {
 
         /*
         |--------------------------------------------------------------------------
-        | ENREGISTREMENT DU GROUPE FAVORI
+        | CHOISIR LE GROUPE FAVORI
         |--------------------------------------------------------------------------
         */
 
-        $groupe = GroupeFavoriService::choisir(
-            $user,
-            (int) $data['groupe_id']
-        );
+        public function choisirGroupeFavori(Request $request)
+        {
+            /*
+            |--------------------------------------------------------------------------
+            | 1. UTILISATEUR CONNECTÉ
+            |--------------------------------------------------------------------------
+            */
 
-        /*
-        |--------------------------------------------------------------------------
-        | RÉPONSE AJAX
-        |--------------------------------------------------------------------------
-        */
+            $user = Auth::user();
 
-        if ($request->expectsJson() || $request->ajax()) {
+            if (!$user || $user->supprimer) {
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Votre groupe favori a été modifié.',
-                'groupe' => [
-                    'id' => $groupe->id,
-                    'nom' => $groupe->nom,
-                    'icone' => $groupe->icone,
+                return response()->json([
+                    'success' => false,
+                    'changed' => false,
+                    'message' => 'Votre compte utilisateur est indisponible.',
+                ], 403);
+            }
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | 2. VALIDATION
+            |--------------------------------------------------------------------------
+            */
+
+            $data = $request->validate([
+                'groupe_id' => [
+                    'required',
+                    'integer',
+                    'exists:groupes,id',
                 ],
             ]);
+
+
+            try {
+
+                /*
+                |--------------------------------------------------------------------------
+                | 3. RÉCUPÉRER L'ANCIEN FAVORI
+                |--------------------------------------------------------------------------
+                |
+                | On conserve son identifiant afin que le JavaScript
+                | puisse retirer son badge après le changement.
+                |
+                */
+
+                $ancienGroupeFavoriId = $user->groupe_favori_id;
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | 4. ENREGISTRER LE NOUVEAU FAVORI
+                |--------------------------------------------------------------------------
+                */
+
+                $groupe = GroupeFavoriService::choisir(
+                    $user,
+                    (int) $data['groupe_id']
+                );
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5. DÉTERMINER SI LE FAVORI A CHANGÉ
+                |--------------------------------------------------------------------------
+                */
+
+                $favoriModifie = (int) $ancienGroupeFavoriId !== (int) $groupe->id;
+
+                $message = $favoriModifie
+                    ? 'Votre groupe favori a été modifié avec succès.'
+                    : 'Ce groupe est déjà votre groupe favori.';
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | 6. RÉPONSE AJAX
+                |--------------------------------------------------------------------------
+                */
+
+                if ($request->expectsJson() || $request->ajax()) {
+
+                    return response()->json([
+
+                        'success' => true,
+
+                        'changed' => $favoriModifie,
+
+                        'message' => $message,
+
+                        'ancien_groupe_id' => $ancienGroupeFavoriId,
+
+                        'groupe' => [
+                            'id' => $groupe->id,
+                            'nom' => $groupe->nom,
+                            'icone' => $groupe->icone,
+                        ],
+
+                    ]);
+                }
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | 7. RÉPONSE CLASSIQUE
+                |--------------------------------------------------------------------------
+                */
+
+                toast($message, 'success');
+
+                return back();
+
+
+            } catch (Exception $e) {
+
+                /*
+                |--------------------------------------------------------------------------
+                | 8. JOURNALISER L'ERREUR
+                |--------------------------------------------------------------------------
+                */
+
+                Log::warning(
+                    'ÉCHEC DU CHANGEMENT DE GROUPE FAVORI',
+                    [
+                        'user_id' => $user->id,
+                        'groupe_id' => $data['groupe_id'],
+                        'message' => $e->getMessage(),
+                    ]
+                );
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | 9. RÉPONSE AJAX EN CAS D'ÉCHEC
+                |--------------------------------------------------------------------------
+                */
+
+                if ($request->expectsJson() || $request->ajax()) {
+
+                    return response()->json([
+
+                        'success' => false,
+
+                        'changed' => false,
+
+                        'message' => $e->getMessage(),
+
+                    ], 422);
+                }
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | 10. RÉPONSE CLASSIQUE EN CAS D'ÉCHEC
+                |--------------------------------------------------------------------------
+                */
+
+                toast($e->getMessage(), 'error');
+
+                return back();
+            }
         }
-
-        toast(
-            'Votre groupe favori a été modifié.',
-            'success'
-        );
-
-        return back();
-
-    } catch (Exception $e) {
-
-        Log::warning(
-            'ÉCHEC DU CHANGEMENT DE GROUPE FAVORI',
-            [
-                'user_id' => $user->id,
-                'groupe_id' => $data['groupe_id'],
-                'message' => $e->getMessage(),
-            ]
-        );
-
-        if ($request->expectsJson() || $request->ajax()) {
-
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
-        }
-
-        toast(
-            $e->getMessage(),
-            'error'
-        );
-
-        return back();
-    }
-}
 
 
 
@@ -1241,7 +1331,7 @@ public function choisirGroupeFavori(Request $request)
             | AFFICHAGE
             |--------------------------------------------------------------------------
             */
-            
+
             return view(
                 'dependances.templates.admins.gestions.communautes.groupes.groupe',
                 $data
